@@ -2,7 +2,7 @@
 
 A portable [Agent Skill](https://agentskills.io/) that finds where cryptography protects your data, access and holdings, decides what to upgrade in response to the December 2026 NSA post-quantum advisory, and verifies that the change worked.
 
-It is for one laptop or a production estate: individuals, households, small teams, and anyone who has to answer "are we affected?" with something better than a guess.
+It is for one device or a production estate: individuals, households, small teams, and anyone who has to answer "are we affected?" with something better than a guess.
 
 ## Install
 
