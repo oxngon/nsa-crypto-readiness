@@ -117,9 +117,11 @@ The same caution applies to parameter and date claims. The advisory is addressed
 The most common false negative in this audit: `openssl version` reports an old library while the application in use ships a modern one, or the reverse.
 
 - Language runtimes bundle or link their own TLS stack. Python's `ssl.OPENSSL_VERSION` can differ from `/usr/bin/openssl`.
+- **The shebang is not the launch path.** A script's `#!/usr/bin/env python3` says nothing about which interpreter runs it. Read the actual launcher: `ExecStart=` in a systemd unit, the `command:` in a compose file, the cron entry, the supervisor config, or the container entrypoint. Counting shebangs with `grep` produces a confident answer about a file that is never executed that way.
 - Go binaries — including most modern CLI tools and proxies — embed their own crypto stack entirely. `go version -m binary` or the version string is the only way to know.
 - A container's OpenSSL is not the host's.
 - Capability is not configuration. A library that supports a hybrid group may not offer it by default, and a server that accepts it may not prefer it.
+- Ask whether the process is even running. A service that is `disabled` and `inactive` has no traffic to protect, and its interpreter's TLS stack is a latent issue rather than a live one. Severity depends on that.
 
 Record each layer as **advertised**, **configured**, or **observed**. Only observed establishes what happened on the tested path, from that client, at that moment.
 
