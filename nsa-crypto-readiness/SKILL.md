@@ -68,6 +68,27 @@ Three separate questions, answered separately.
 
 Certificate validation is a fourth, independent check. `s_client` continues past verification errors unless told to stop, and prints `Verify return code` at the end. Read that code and treat any non-zero value as a failed check rather than a successful connection. Add `-verify_return_error` when the handshake should abort on failure.
 
+### Deploying PQ TLS has a middlebox cost
+
+Enabling a hybrid key exchange is not free, and the cost lands on network inspection gear rather than on the endpoints.
+
+A classical ClientHello is a few hundred bytes. Adding an `X25519MLKEM768` key share grows it past the TCP MSS: the ML-KEM-768 public key alone is 1,184 bytes, the hybrid key share is about 1,267 bytes, and the full ClientHello reaches roughly 1,700. It no longer fits one TCP segment, so the client splits it, and the second segment carries no TLS header because it continues the first record.
+
+Middleboxes rarely see a split ClientHello, so their reassembly logic is untested. Two failure modes follow, and they point in opposite directions:
+
+- **Fail-open.** A parser that hits the segment boundary mid-field, or that gives up on an incomplete record, may allow the connection without ever reading the server name. This is how some blocked sites became reachable in Turkey at roughly a 5% rate, varying by ISP — an accidental bug in the censor's gear, not a workaround to rely on.
+- **Fail-closed.** A device that cannot reassemble, or does not recognise the group codepoint, resets or drops the connection — including to sites nobody is blocking. This is the mode that causes incidents.
+
+Symptoms of the second mode: a handshake that hangs and then times out with no error, on a path that worked before, from a client that started sending a larger ClientHello. Go 1.24+, Chrome 124+, and current Firefox all offer the hybrid group by default, so the change can arrive from a routine runtime upgrade with nothing altered in your own configuration.
+
+Diagnosis and escape hatch:
+
+- Capture the ClientHello and check whether it exceeds one segment. Compare against a client sending classical-only.
+- If a middlebox is at fault, `-groups X25519` returns the handshake to classical size as a stopgap while the device or the path is fixed. Treat it as temporary and record the owner, because it removes the post-quantum property you were trying to gain.
+- Check path MTU as well. A ClientHello over 1,500 bytes does not by itself prove fragmentation, and a black-holed path shows the same symptom.
+
+This is not a reason to avoid PQ key exchange. It is a reason to pilot it on a representative client matrix before a fleet-wide rollout, and to know what a failure looks like when it arrives.
+
 ### Key establishment and signatures are not the same risk
 
 SSH does two independent cryptographic jobs, and they fail differently. Rank them separately.

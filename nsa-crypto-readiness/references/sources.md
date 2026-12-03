@@ -22,6 +22,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 | [CNSA 2.0 and Quantum Computing FAQ](https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF) (October 2026) | The CNSA 2.0 adoption dates and parameter choices. Quoted below. |
 | [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) (Proposed Standard, August 2026) | Defines three TLS 1.3 hybrid groups. Assigns none of them to a deployment. |
 | [OpenSSH 10.6 release notes](https://www.openssh.com/txt/release-10.6) (October 2026) | Adds `ssh-mldsa44-ed25519` and `WarnWeakCrypto`. |
+| [Post-quantum cryptography is breaking government censors](http://xetera.dev/article/post-quantum-crypto-is-breaking-gov-censors) (xetera.dev, 28 November 2026) | First-hand measurements of a split ClientHello against Turkish DPI: 1,184-byte ML-KEM-768 key, 1,267-byte hybrid key share, 1,721-byte ClientHello, ~5% fail-open rate across two ISPs. One user's tests, and the author says so. |
+| [F5 K000160437](https://my.f5.com/s/article/K000160437) (March 2026) | Vendor confirmation that segmented ClientHellos break devices and iRules that assume a single segment. The authoritative operational source; prefer it over the blog for the mechanism. |
 | [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) / [204](https://csrc.nist.gov/pubs/fips/204/final) / [205](https://csrc.nist.gov/pubs/fips/205/final) | ML-KEM, ML-DSA, SLH-DSA. |
 
 `media.defense.gov` returns HTTP 403 to `curl` and to headless browsers from some networks. An ordinary document extractor usually succeeds. If a reader cannot open the advisory, quote from a cached copy rather than paraphrasing from memory.
