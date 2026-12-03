@@ -26,6 +26,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 | [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/) (Cloudflare, 2 December 2026) | Moves the target for being fully post-quantum from 2029 to 2027, with dated milestones. The best available evidence that the schedule is real. Quoted below. |
 | [Post-quantum cryptography is breaking government censors](http://xetera.dev/article/post-quantum-crypto-is-breaking-gov-censors) (xetera.dev, 28 November 2026) | First-hand measurements of a split ClientHello against Turkish DPI: 1,184-byte ML-KEM-768 key, 1,267-byte hybrid key share, 1,721-byte ClientHello, ~5% fail-open rate across two ISPs. One user's tests, and the author says so. |
 | [F5 K000160437](https://my.f5.com/s/article/K000160437) (March 2026) | Vendor confirmation that segmented ClientHellos break devices and iRules that assume a single segment. The authoritative operational source; prefer it over the blog for the mechanism. |
+| [WireGuard protocol and cryptography](https://www.wireguard.com/protocol/) | The primitives, and the fact that there is no negotiation: Curve25519 for ECDH, ChaCha20-Poly1305, BLAKE2s, `Noise_IK`. The basis for the WireGuard section. |
+| [Rosenpass whitepaper](https://rosenpass.org/) (revision dated 2026-10-19) | A post-quantum key exchange that supplies WireGuard's pre-shared key: Classic McEliece for static keys, Kyber for ephemeral, renegotiated every two minutes. Uses Kyber from the NIST competition, not finalised ML-KEM. |
 | [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) / [204](https://csrc.nist.gov/pubs/fips/204/final) / [205](https://csrc.nist.gov/pubs/fips/205/final) | ML-KEM, ML-DSA, SLH-DSA. |
 
 `media.defense.gov` returns HTTP 403 to `curl` and to headless browsers from some networks. An ordinary document extractor usually succeeds. If a reader cannot open the advisory, quote from a cached copy rather than paraphrasing from memory.
@@ -111,6 +113,8 @@ It also states the encryption-before-authentication reasoning independently:
 ## What is interpretation, not fact
 
 - **That the disclosure targets 256-bit elliptic curves.** Argued most prominently by [Filippo Valsorda](https://words.filippo.io/nsa-advisory/) from the exclusion pattern. It is not stated in any government document, and NCSC's description points at lattice schemes instead. Attribute it, and note the tension, if you use it.
+- **That "no immediate and widespread threat" implies a real but costly attack.** Valsorda's reading: the two words are separate claims, and an attack can be practical for whoever can afford it while remaining too expensive to spread. Reasonable and useful, but it is a reading of a sentence, not a finding in the document.
+- **That WireGuard should be protected with a pre-shared key.** The mechanism is documented; the recommendation to set one is this skill's judgment about relative risk, not a statement from any of the sources above.
 - **That the advisory responds to the Anthropic papers.** The timing and the joint statement's wording are consistent with it, but no document says so.
 - **That RSA and P-384 are interim rather than durable answers.** True cryptographically — neither is post-quantum — but the advisory does not say so in those terms; it names RSA 3K and P-384 as the base for roots.
 

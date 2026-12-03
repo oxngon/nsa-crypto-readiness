@@ -14,7 +14,9 @@ Read [references/sources.md](references/sources.md) before making claims about a
 
 ## What changed, and what did not
 
-Advice to migrate now, and an assessment that the reported findings pose no immediate and widespread threat, are compatible. They answer different questions: how long a migration takes, and whether an attack exists today. Both statements hold, and the migration advice does not depend on the threat being real yet.
+Advice to migrate now, and an assessment that the reported findings pose no immediate and widespread threat, are compatible — but read that qualifier as two words, not one. **Immediate** and **widespread** are separate claims. An attack can be practical for whoever can afford to run it while remaining far too expensive to be widespread, and the cost of running it is the part that falls over time. That reading makes the schedule credible without requiring a defeated curve.
+
+The two statements answer different questions: how long a migration takes, and whether an attack exists today. Both hold, and the migration advice does not depend on the threat being real yet.
 
 No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. The advisory's inventory step says what to check for:
 
@@ -52,6 +54,8 @@ Key establishment, authentication, encryption at rest, and recovery are four sep
 | --- | --- | --- |
 | TLS / mTLS | Negotiated group per leg: browser → CDN, CDN → origin, internal, outbound APIs. Keep the key exchange separate from the certificate that authenticates the peer. | See *Reading a TLS result* below. A forced-group test shows what a server accepts, not what the application uses. |
 | SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. Keep key agreement and signatures in separate columns — see *Key establishment and signatures* below. | Prefer evidence you already have: an approved existing connection, or sanitized operator logs. `ssh -v host` performs a real login and can trip lockout or rate limiting. Where a login is authorized, `ssh -v host 2>&1 \| grep 'kex: algorithm'` reports what negotiated. `ssh -Q kex` and `ssh -V` report local capability only; `sshd -T` as root reports server config, not negotiation. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. |
+| Tokens and assertions | Signing algorithm for JWTs, OAuth/OIDC tokens, session cookies, and any bearer credential: `ES256`/`P-256`, `RS256`/RSA, or a PQ scheme. Record where verification happens and how long a token stays valid. | Read the `alg` header, not the library default. A long-lived `ES256` token is a signing surface distinct from the TLS session that carried it — see *Key establishment and signatures* below for why that ranks lower than key exchange. |
+| VPN and tunnels | Which side terminates the tunnel, what it uses for key agreement, and whether a pre-shared key is in play. | Ordinary forwarded browser TLS does not depend on the tunnel's crypto. A tunnel matters when it carries traffic you would not want recorded. See *WireGuard and tunnels* below. |
 | Certificates and PKI | Roots, intermediates, leaf key types, enrollment and rotation automation, pinned or embedded trust, and how long old artifacts must stay verifiable. | `openssl x509 -noout -text` for key type and signature algorithm. Replacing a leaf does not migrate a trust chain. |
 | Code and firmware signing | Who can publish, what clients verify, and how long old signatures must validate. | Static review of CI config and release settings. This is the step most likely to require hardware replacement. |
 | At rest and backups | Symmetric bulk encryption is not the risk; public-key key wrapping and recovery envelopes are. | Locate rewrap paths. Do not export keys. A timestamp is not proof of recoverability — restore one harmless sample. |
@@ -108,6 +112,35 @@ Two further notes:
 - `sntrup761x25519-sha512` is a hybrid and is what OpenSSH offers first by default. Confirm the negotiated value rather than assuming it.
 - `WarnWeakCrypto` in OpenSSH 10.6 covers key agreement only. It will stay silent about a non-post-quantum signing key, so do not read a clean log as coverage of both halves.
 
+### WireGuard and tunnels
+
+WireGuard has a fixed cipher suite and no negotiation. Its key exchange is `Noise_IK` over Curve25519, with ChaCha20-Poly1305 and BLAKE2s. There is no group list, no cipher suite list, and no way to offer a hybrid through configuration — a fact worth stating plainly, because every other protocol in this audit can be upgraded by changing what it offers and this one cannot.
+
+**Why it matters.** The handshake is ephemeral-static ECDH, so a recorded session is recoverable later by anyone who can compute that ECDH from the recorded public keys. Forward secrecy protects you against a stolen private key; it does not protect you against the curve itself weakening. A tunnel carrying traffic with a long confidentiality lifetime is therefore a harvest-now-decrypt-later surface, on the same footing as TLS.
+
+**The pre-shared key is the practical hedge.** WireGuard mixes an optional 32-byte PSK into the handshake. With one set, an attacker needs both the curve break and the PSK, so a Curve25519 failure alone does not expose recorded traffic. It is symmetric, so it does not degrade the way public-key operations do. Set it where you control both ends.
+
+- Check whether one is configured without printing it: `wg show <interface>` reports `preshared key: (hidden)` when set, and omits the line when not. Never dump the value.
+- Distribution is the hard part. A PSK pasted once and never rotated is a static secret protecting years of traffic; if it leaks, every session under it is exposed.
+- **Rosenpass** solves that specifically: a separate daemon performs a post-quantum key exchange — Classic McEliece for static keys, Kyber for ephemeral — and feeds the resulting key to WireGuard as the PSK, renegotiated every two minutes. The result is hybrid, and it is the only deployed path to post-quantum WireGuard without replacing the protocol. Note it uses Kyber from the NIST competition rather than finalised ML-KEM, and that public keys are large because of McEliece.
+
+**If the tunnel terminates at a router or appliance**, the vendor controls the upgrade and the answer is a firmware question, not a config question. Record the model and firmware version and assign an owner; do not assume a consumer router will ever receive a post-quantum handshake.
+
+For other tunnel protocols the same test applies: does it negotiate a group, and can that list be changed? If the answer is no and the vendor has no PQ roadmap, that is a finding.
+
+### Tokens and assertions
+
+A JWT is signed, not encrypted. `ES256` means ECDSA over P-256 with SHA-256, so a token is a signature surface and belongs in the same column as SSH host keys — forward-looking, not harvestable.
+
+The exposure is duration. A session token valid for fifteen minutes is a small problem; a service credential valid for a year, or a refresh token with no expiry, is a signature that an adversary can forge once the curve falls, for as long as it lives. Inventory by lifetime, not by count.
+
+Two checks that matter more than the algorithm choice:
+
+- **Validate `alg` against an allowlist.** The header is attacker-controlled. Accepting whatever the token declares enables the `none` algorithm and algorithm-confusion attacks, and a signature migration that does not pin the expected algorithm adds a new way to fail.
+- **Separate signing keys from encryption keys.** A key used for both is rotated on the slower schedule of the two.
+
+Where a post-quantum signature is not yet available, the interim answer is a longer key, not a shorter token lifetime alone. The NSA's guidance for NSS points to RSA-3072 or P-384 in that situation. That is a National Security Systems profile and not a general recommendation — outside NSS, decide with whoever owns your trust policy, and note that moving `ES256` to `RS256` changes the verification path everywhere, which is exactly the agility problem above.
+
 ### Within National Security Systems
 
 RFC 10024 defines three TLS 1.3 hybrid groups — `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024` — and does not assign any of them to a deployment. Which group an NSS deployment is authorized to use is set by CNSA 2.0 and the responsible authorization authority. The advisory's own instruction is conditional and narrow: "If needing a hybrid key exchange, configure according to IETF RFC 10024 specifications." Confirm the applicable profile with that authority rather than inferring one from this skill.
@@ -141,6 +174,24 @@ Default sequence:
 Run one track in parallel with all four: **any trust anchor with a long lead time starts immediately**, wherever it sits in the list. Roots embedded in firmware, hardware trust anchors, and offline verifiers cannot be reconfigured on a schedule. If replacing them takes two years, the clock starts now, not after step 3.
 
 Where migration is not available, assign an owner and a trigger for rechecking rather than leaving the item open.
+
+### Crypto agility
+
+The schedule in this advisory moved faster than the migration plans it addresses. That is the argument for agility: not that any particular algorithm will fall, but that the interval between "guidance changes" and "you must be running the new thing" is now short enough that a system which needs a code change to swap an algorithm is already behind.
+
+Test it per system, with one question: **is the algorithm named in configuration, or compiled in?**
+
+- In configuration — a TLS group list, a cipher suite string, an `ssl_context` parameter — you can respond in an afternoon.
+- In source, in a hardcoded protocol, in firmware, or in a pinned trust store, the answer is a project with a release cycle, and that is the finding.
+
+Record for each surface whether the algorithm is **configurable**, **rebuildable**, or **frozen**. Frozen is not a defect by itself — WireGuard's fixed suite is a deliberate design choice with real security benefits — but a frozen surface with no vendor roadmap is a place where you have no options, and it belongs in the report as such.
+
+Two failure shapes worth naming, because they defeat agility while looking compliant:
+
+- **Agility in the library, not the application.** A modern TLS stack behind an application that pins one group, or a proxy that terminates and re-originates with a fixed configuration, gives you a compliant component and an unchanged outcome.
+- **Agility that was never exercised.** A group list that has only ever contained one entry is untested. The first time you need to change it is not the time to discover that the fallback path is broken.
+
+Where you cannot change an algorithm, the compensating control is to shorten the exposure instead: reduce the confidentiality lifetime of what crosses that surface, or stop sending it there.
 
 ## 5. Repositories and release trust
 
