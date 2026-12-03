@@ -6,21 +6,23 @@ license: MIT
 
 # NSA Crypto Readiness
 
-On 1–2 December 2026 the NSA told National Security Systems operators to accelerate the move to post-quantum cryptography "immediately." The same week, ONCD, NSA and CISA published a joint statement saying frontier AI companies had disclosed findings affecting "some cryptography currently in use," and eight large technology vendors endorsed faster migration to the NIST post-quantum standards.
+On 1–2 December 2026 the NSA told National Security Systems operators to accelerate the move to post-quantum cryptography "immediately." The same week, ONCD, NSA and CISA published a joint statement reporting that frontier AI companies had disclosed findings affecting "some cryptography currently in use." Eight large technology vendors separately endorsed faster migration to the NIST post-quantum standards.
 
 This skill finds where cryptography protects your data, access and holdings, decides what to change, and checks that the change worked. It applies to one laptop or a production estate.
 
-Read [references/sources.md](references/sources.md) before making claims about affected algorithms, deadlines, or scope. It separates what the documents say from what has been inferred about them.
+Read [references/sources.md](references/sources.md) before making claims about affected algorithms, deadlines, or scope. It quotes the primary documents, separates what they say from what has been inferred, and lists what remains unknown.
 
 ## What changed, and what did not
 
-Two statements carry weight, and they point in different directions.
+Advice to migrate now, and an assessment that the reported findings pose no immediate and widespread threat, are compatible. They answer different questions: how long a migration takes, and whether an attack exists today. Both statements hold, and the migration advice does not depend on the threat being real yet.
 
-The NSA advisory says to move now. The joint statement says the reported findings "do not present an immediate and widespread threat" to the affected cryptography.
+No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. The advisory's inventory step says what to check for:
 
-No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. The advisory's list of algorithms to inventory — DSA, elliptic curves other than P-384 and P-521, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography — restates the CNSA 1.0 suite, which has required P-384 and excluded P-256 and EdDSA since October 2016. The advisory sets no new dates and withdraws no algorithm.
+> Record which algorithms each system uses for key establishment, signatures, and certificates, particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography).
 
-What is genuinely new: the urgency, the executive-order hook, explicit permission to use RFC 10024 hybrids (a reversal of the NSA's earlier anti-hybrid position), and a step on re-signing firmware and software.
+That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384 and excluded EdDSA since October 2016, and P-256 was already outside it. The advisory sets no new dates and withdraws no algorithm.
+
+What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, and a step on re-signing software and firmware.
 
 So:
 
@@ -33,7 +35,7 @@ So:
 Ask, and wait for answers:
 
 - Which devices, accounts, networks, repositories and services are in scope, and who owns each.
-- What must stay secret, and for how long. This number drives everything else.
+- What must stay secret, and for how long. This number drives the ordering.
 - What must stay trustworthy — certificates, update channels, signing roots.
 - What cannot go offline, and how access is recovered if a change goes wrong.
 - Whether compromise is already suspected. If so, stop and use the incident path at the end of this file.
@@ -46,43 +48,69 @@ Key establishment, authentication, encryption at rest, and recovery are four sep
 
 | Surface | Record | Check |
 | --- | --- | --- |
-| TLS / mTLS | Negotiated group per leg: browser → CDN, CDN → origin, internal, outbound APIs. Separate the key exchange from the certificate that authenticates the peer. | `openssl s_client -connect host:443 -groups X25519MLKEM768` — an error means the local library cannot offer it; a handshake means the server accepts it. `openssl version` shows the library, not the app. |
-| SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. | `ssh -v host 2>&1 \| grep 'kex: algorithm'` for what actually negotiated. `ssh -Q kex` and `ssh -V` show local capability only. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. `sshd -T \| grep -Ei 'kex\|hostkey'` as root for server config. |
-| Certificates and PKI | Roots, intermediates, leaf key types, enrollment and rotation automation, pinned or embedded trust, and how long old artifacts must stay verifiable. | Inspect with `openssl x509 -noout -text`. Replacing a leaf does not migrate a trust chain. |
+| TLS / mTLS | Negotiated group per leg: browser → CDN, CDN → origin, internal, outbound APIs. Keep the key exchange separate from the certificate that authenticates the peer. | See *Reading a TLS result* below. A forced-group test shows what a server accepts, not what the application uses. |
+| SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. | Prefer evidence you already have: an approved existing connection, or sanitized operator logs. `ssh -v host` performs a real login and can trip lockout or rate limiting. Where a login is authorized, `ssh -v host 2>&1 \| grep 'kex: algorithm'` reports what negotiated. `ssh -Q kex` and `ssh -V` report local capability only; `sshd -T` as root reports server config, not negotiation. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. |
+| Certificates and PKI | Roots, intermediates, leaf key types, enrollment and rotation automation, pinned or embedded trust, and how long old artifacts must stay verifiable. | `openssl x509 -noout -text` for key type and signature algorithm. Replacing a leaf does not migrate a trust chain. |
 | Code and firmware signing | Who can publish, what clients verify, and how long old signatures must validate. | Static review of CI config and release settings. This is the step most likely to require hardware replacement. |
 | At rest and backups | Symmetric bulk encryption is not the risk; public-key key wrapping and recovery envelopes are. | Locate rewrap paths. Do not export keys. A timestamp is not proof of recoverability — restore one harmless sample. |
-| Accounts and identity | Primary email, password manager, device account, carrier, registrar, cloud console, KMS. | Recovery dependencies matter more than login strength. `gh auth status` for GitHub. |
+| Accounts and identity | Primary email, password manager, device account, carrier, registrar, cloud console, KMS. | Recovery dependencies matter more than login strength. |
 | Endpoints | OS and app versions, disk encryption, update ownership. | `sw_vers`, `fdesetup status` on macOS. Ask the owner to confirm recovery material privately. |
 | Network gear | Model, hardware revision, firmware, who patches it, and whether it terminates any VPN. | Ordinary forwarded browser TLS does not depend on router crypto. A router matters when it terminates a tunnel. |
 | Wallets and custody | Custody type only: hardware, software, multisig, exchange, or institutional. Which party controls recovery and withdrawals. | No addresses, holdings, seed phrases, or keys are needed. Check the chain's own upgrade notices, not the wallet vendor's marketing. |
+
+### Reading a TLS result
+
+Three separate questions, answered separately.
+
+1. **Can the local stack offer the group?** `openssl s_client -connect host:443 -servername host -tls1_3 -groups X25519MLKEM768`. `group 'X25519MLKEM768' cannot be set` means the local library lacks it. That says nothing about the server.
+2. **Does the server accept it?** `sslv3 alert handshake failure` with `alert number 40` means the server rejected the group. DNS failure, timeout and connection refused are neither of these and must not be recorded as capability. An mTLS endpoint may also demand a client certificate before it negotiates.
+3. **What does the application negotiate by default?** A forced-group test proves acceptance, not deployment. Confirm with the application's own diagnostics, approved endpoint telemetry, or a client that logs its negotiated group. Compare the TLS version as well as the group; a cipher suite name alone establishes nothing.
+
+Certificate validation is a fourth, independent check. `s_client` continues past verification errors unless told to stop, and prints `Verify return code` at the end. Read that code and treat any non-zero value as a failed check rather than a successful connection. Add `-verify_return_error` when the handshake should abort on failure.
+
+### Within National Security Systems
+
+RFC 10024 defines three TLS 1.3 hybrid groups — `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024` — and does not assign any of them to a deployment. Which group an NSS deployment is authorized to use is set by CNSA 2.0 and the responsible authorization authority. The advisory's own instruction is conditional and narrow: "If needing a hybrid key exchange, configure according to IETF RFC 10024 specifications." Confirm the applicable profile with that authority rather than inferring one from this skill.
+
+The same caution applies to parameter and date claims. The advisory is addressed to NSS. Whatever its scope, it is not a universal standard, and CNSA 2.0 choices are not a default for everyone else.
 
 ## 3. Check the runtime, not just the OS
 
 The most common false negative in this audit: `openssl version` reports an old library while the application in use ships a modern one, or the reverse.
 
-- Language runtimes bundle or link their own TLS stack. Python's `ssl` module reports `ssl.OPENSSL_VERSION`, which can differ from `/usr/bin/openssl`.
-- Go binaries — including most modern CLI tools and proxies — embed their own crypto stack entirely. `go version -m binary` or a version string is the only way to know.
+- Language runtimes bundle or link their own TLS stack. Python's `ssl.OPENSSL_VERSION` can differ from `/usr/bin/openssl`.
+- Go binaries — including most modern CLI tools and proxies — embed their own crypto stack entirely. `go version -m binary` or the version string is the only way to know.
 - A container's OpenSSL is not the host's.
 - Capability is not configuration. A library that supports a hybrid group may not offer it by default, and a server that accepts it may not prefer it.
 
-Record each layer as **advertised**, **configured**, or **observed**. Only the last one is evidence.
+Record each layer as **advertised**, **configured**, or **observed**. Only observed establishes what happened on the tested path, from that client, at that moment.
 
 ## 4. Decide what to move
 
-One rule sorts almost everything:
+Rank by what an adversary could hold today and still need later. Three inputs set the order: how long the data must stay sensitive, how long the migration will take, and how much uncertainty surrounds the timing of a practical attack. Where all three are long, the item goes to the front.
 
-> If the data must stay secret longer than the migration will take, it is already exposed. Everything else is scheduling.
+Default sequence:
 
-Apply it in this order:
+1. **Stop the bleeding.** Long-lived secrets — private keys, credentials, recovery material — move first, or stop being transmitted.
+2. **Key establishment.** Cheapest and broadest. TLS 1.3 hybrids are configuration on most stacks.
+3. **Authentication.** Expensive, because a signature is only as strong as its weakest anchor. Rotating a leaf without migrating the root that signs it buys nothing.
+4. **Everything else,** scheduled, with an owner and a recheck date.
 
-1. **Stop the bleeding.** Long-lived secrets — private keys, credentials, recovery material, anything captured today that will still matter in five years — move first, or stop being transmitted.
-2. **Move key establishment.** Cheapest and highest reach. TLS 1.3 hybrids are a configuration change on most stacks.
-3. **Then authentication.** Expensive, because a signature is only as strong as its weakest anchor. Rotating a leaf certificate without migrating the root that signs it buys nothing.
-4. **Then everything else,** on a schedule, with an owner and a recheck date.
+Run one track in parallel with all four: **any trust anchor with a long lead time starts immediately**, wherever it sits in the list. Roots embedded in firmware, hardware trust anchors, and offline verifiers cannot be reconfigured on a schedule. If replacing them takes two years, the clock starts now, not after step 3.
 
 Where migration is not available, assign an owner and a trigger for rechecking rather than leaving the item open.
 
-## 5. What not to do
+## 5. Repositories and release trust
+
+A local credential proves nothing about account or repository settings. `gh auth status` reports what this machine can authenticate with; it does not report what the repository requires.
+
+- **Scope, not just validity.** Record what a token can reach, when it expires, and whether it is fine-grained. A valid token can be narrower or wider than intended. Never print it.
+- **Actions.** Review workflow files as text. Flag privileged contexts that consume untrusted pull-request content, missing job-level permission limits, third-party actions pinned to a tag instead of a commit, self-hosted runners, and cloud OIDC trust policies broader than needed. Do not trigger a workflow to demonstrate a finding.
+- **Release signing.** Map who can publish releases, packages, tags and attestations, and how a consumer verifies them. Git transport, commit and tag signatures, artifact attestations, and package signing roots retire independently.
+- **Downstream verification.** A signature migration is finished only when every verifier accepts the new format. Identify pinned clients, offline verifiers, and how long old artifacts must stay verifiable before changing anything.
+- **Rules.** Repository rulesets, bypass lists, required reviews, deploy keys, and installed apps. Report denied or unavailable settings as unverified and assign a UI check rather than concluding a control is absent.
+
+## 6. What not to do
 
 - Do not rotate a key you cannot re-provision. Losing a signer is worse than a theoretical break.
 - Do not change SSH host keys or trust anchors without a tested second access path. Console access first.
@@ -92,12 +120,12 @@ Where migration is not available, assign an owner and a trigger for rechecking r
 - Do not strip certificate or host verification to make a migration succeed.
 - Do not present an inference as a finding. If the evidence is a paragraph someone read closely, say so.
 
-## 6. Verify, then report
+## 7. Verify, then report
 
 A setting that changed is not a fix. Confirm the effect:
 
-- TLS: the handshake reports the new group, and normal application traffic still works.
-- SSH: a login succeeds and `ssh -v` shows the expected algorithm, with the old path still available until you remove it deliberately.
+- TLS: the handshake reports the new group, certificate validation still passes, and normal application traffic works.
+- SSH: a login succeeds and reports the expected algorithm, with the old path still available until you remove it deliberately.
 - Certificates: a representative client validates the new chain, and old artifacts still verify where they must.
 - Backups: a sample restores to a separate location.
 - Signing: a harmless artifact signs and verifies on a client you did not build it on.

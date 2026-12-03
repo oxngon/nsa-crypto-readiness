@@ -18,15 +18,22 @@ You can also ask your agent:
 
 ### Manual installation
 
-Copy the [`nsa-crypto-readiness` folder](nsa-crypto-readiness/) into your agent's personal skills directory, keeping the folder name:
+Copy the [`nsa-crypto-readiness` folder](nsa-crypto-readiness/) into your agent's skill directory, keeping the folder name. Keep `references/` and `assets/` beside `SKILL.md` — the skill tells the agent to read them.
 
 | Agent | Resulting path | Invoke |
 | --- | --- | --- |
 | [Claude Code](https://code.claude.com) | `~/.claude/skills/nsa-crypto-readiness/SKILL.md` | `/nsa-crypto-readiness` |
-| [Claude Code](https://code.claude.com) | `~/.claude/skills/nsa-crypto-readiness/SKILL.md` | `/nsa-crypto-readiness` |
-| [Claude Code](https://code.claude.com) | `~/.claude/skills/nsa-crypto-readiness/SKILL.md` | `/nsa-crypto-readiness` |
+| [Codex](https://developers.openai.com/codex/build-skills) | `~/.agents/skills/nsa-crypto-readiness/SKILL.md` | `$nsa-crypto-readiness` |
+| [OpenCode](https://opencode.ai/docs/skills) | `~/.config/opencode/skills/nsa-crypto-readiness/SKILL.md` | `@nsa-crypto-readiness` |
+| [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills) | `~/.hermes/skills/nsa-crypto-readiness/SKILL.md` | `/nsa-crypto-readiness` |
 
-If your assistant has no skill loader, paste the contents of [`SKILL.md`](nsa-crypto-readiness/SKILL.md) into the conversation and ask it to follow them. No scripts, packages, or API keys are needed. What the agent can check depends on the tools it has; anything it cannot reach becomes a question for you.
+OpenCode and Codex also read `.agents/skills/`, so one copy there can serve several agents. If yours is not listed, check its documentation for a skill directory — the format is the open Agent Skills standard.
+
+### Without a skill loader
+
+Paste [`SKILL.md`](nsa-crypto-readiness/SKILL.md) into the conversation and ask the assistant to follow it. That loses two things the skill depends on: the agent will not automatically read [`references/sources.md`](nsa-crypto-readiness/references/sources.md), which separates what the source documents say from what has been inferred about them, and it will not have the report template. Paste those two files too if you want the full behaviour. No scripts, packages, or API keys are needed.
+
+What the agent can check depends on the tools it has. Anything it cannot reach becomes a question for you.
 
 ## Try it
 
@@ -42,9 +49,9 @@ It does not exploit anything, scan networks you do not own, or handle your keys,
 
 ## Sources
 
-The skill is built on primary documents: the [NSA advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), the [ONCD/NSA/CISA joint statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), the [vendor statement](https://openai.com/index/joint-statement-post-quantum-cryptography/) signed by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle, [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html), and the [OpenSSH 10.6 notes](https://www.openssh.com/txt/release-10.6).
+The skill is built on primary documents: the [NSA advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), the [ONCD/NSA/CISA joint statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), the [NCSC statement](https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research), the [vendor statement](https://openai.com/index/joint-statement-post-quantum-cryptography/) signed by Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle, [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html), and the [OpenSSH 10.6 notes](https://www.openssh.com/txt/release-10.6).
 
-[`references/sources.md`](nsa-crypto-readiness/references/sources.md) records what each document actually says, what has been inferred from it, and what remains unknown — including the fact that no published document names a broken algorithm. Read it before repeating any claim about affected curves.
+[`references/sources.md`](nsa-crypto-readiness/references/sources.md) quotes the passages that matter, separates them from interpretation, and lists what remains unknown — including that no published document names a broken algorithm, and that the publicly described research concerns lattice schemes rather than elliptic curves. Read it before repeating any claim about affected curves.
 
 ## License
 
