@@ -24,12 +24,12 @@ That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384
 
 What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, and a step on re-signing software and firmware.
 
-One fact settles the question of whether this is real. Within a day of the advisory, Cloudflare moved its own target for being fully post-quantum from 2029 to 2027 — a company already serving post-quantum encryption on 73% of human connections, which had no commercial reason to accelerate. Organizations do not volunteer a two-year deadline for noise. Treat the schedule as real and the threat as unpriced; those are different conclusions and only the first one is supported.
+The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. The migration is being resourced and scheduled whether or not the threat is understood.
 
 So:
 
 - This is not evidence that a named curve is broken. Do not move funds, rotate keys, or re-key infrastructure on that basis.
-- This is not noise. An agency reversing its own hybrid guidance, and an operator with 73% coverage pulling its deadline forward two years, is not routine housekeeping.
+- The deadline is real even though the threat is not yet characterised. Those are separate conclusions; plan for the first and do not assume the second.
 - The response to an undisclosed risk is not to guess at it. It is to shorten the list of places where you would be blind if it turned out to be true.
 
 ## 1. Set the scope
