@@ -22,6 +22,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 | [CNSA 2.0 and Quantum Computing FAQ](https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF) (October 2026) | The CNSA 2.0 adoption dates and parameter choices. Quoted below. |
 | [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) (Proposed Standard, August 2026) | Defines three TLS 1.3 hybrid groups. Assigns none of them to a deployment. |
 | [OpenSSH 10.6 release notes](https://www.openssh.com/txt/release-10.6) (October 2026) | Adds `ssh-mldsa44-ed25519` and `WarnWeakCrypto`. |
+| [Post-quantum cryptography is still safe](https://blog.cloudflare.com/pq-is-still-safe/) (Cloudflare, 1 December 2026) | The strongest technical rebuttal published. Aumasson, Galicer, Patton and Westerbaan on the Anthropic lattice papers. Quoted below. |
+| [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/) (Cloudflare, 2 December 2026) | Moves the target for being fully post-quantum from 2029 to 2027, with dated milestones. The best available evidence that the schedule is real. Quoted below. |
 | [Post-quantum cryptography is breaking government censors](http://xetera.dev/article/post-quantum-crypto-is-breaking-gov-censors) (xetera.dev, 28 November 2026) | First-hand measurements of a split ClientHello against Turkish DPI: 1,184-byte ML-KEM-768 key, 1,267-byte hybrid key share, 1,721-byte ClientHello, ~5% fail-open rate across two ISPs. One user's tests, and the author says so. |
 | [F5 K000160437](https://my.f5.com/s/article/K000160437) (March 2026) | Vendor confirmation that segmented ClientHellos break devices and iRules that assume a single segment. The authoritative operational source; prefer it over the blog for the mechanism. |
 | [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) / [204](https://csrc.nist.gov/pubs/fips/204/final) / [205](https://csrc.nist.gov/pubs/fips/205/final) | ML-KEM, ML-DSA, SLH-DSA. |
@@ -68,6 +70,34 @@ From the October 2026 FAQ, quoting CNSSP 15:
 
 CNSA 2.0 specifies ML-KEM-1024 and ML-DSA-87 for NSS, with LMS and XMSS permitted for firmware and software signing. The advisory adds urgency but does not move these dates.
 
+## What Cloudflare says
+
+On the lattice research, from *Post-quantum cryptography is still safe*:
+
+> This research is purely theoretical, and does not impact the security of deployed cryptosystems.
+
+> Anthropic's research comes amidst a flurry of rumors around the reliability of virtually all cryptography we depend on, from RSA to elliptic curve cryptography to lattices. However, nothing indicates a practical threat.
+
+On why the quantum attack is not usable, with the numbers:
+
+> The algorithms require a quantum computer of humongous size, with at least billions of logical quantum bits (qubits) for a straightforward implementation. In comparison, today's quantum computers have of the order of thousands of qubits, and a 10× to 100× scaling is necessary to break classical cryptography. Which means quantum computers are far more likely to break elliptic curves and RSA before lattices.
+
+> executing the algorithm on parameters deployed in practice would require more resources than are available in our galaxy
+
+> the actual complexity to attack ML-DSA would be of the order of 2x, for values of x greater than a thousand, whereas the target security level is 2^128 for the smaller ML-DSA instance.
+
+Note the ordering claim, which is the reverse of the panic reading: ECC and RSA fall *before* lattices. That is the standard argument for post-quantum migration, not evidence that elliptic-curve cryptography has fallen.
+
+On the acceleration, from *Project Quantum Leap*:
+
+> Last year we announced we planned to be fully post-quantum by 2029. We are accelerating that plan to complete the work next year, 2027.
+
+Its milestones: all key system components post-quantum by end of 2026; ready to issue Merkle Tree Certificates in Q1 2027; post-quantum JWT, TLS and SSH across internal and customer-facing interfaces in Q2 2027; everything fully post-quantum by end of 2027, with critical vendors mandated to use PQC.
+
+It also states the encryption-before-authentication reasoning independently:
+
+> Someone can record encrypted traffic today and store it until they find a way to break it, so traffic that has to stay private for years needs post-quantum encryption now. Authentication is different. Breaking it in the future doesn't expose conversations that have already happened.
+
 ## What is established
 
 - The advisory tells NSS operators to move now, in six ordered actions.
@@ -75,6 +105,8 @@ CNSA 2.0 specifies ML-KEM-1024 and ML-DSA-87 for NSS, with LMS and XMSS permitte
 - CNSA 1.0 (CNSSP 15, October 2016) already required P-384 for ECDH and ECDSA and a 3072-bit minimum for RSA and DH. P-256 and EdDSA were already outside it.
 - The advisory permits RFC 10024 hybrids where a hybrid is needed, which reverses the NSA's earlier anti-hybrid position.
 - NCSC assesses the Anthropic lattice result as a significant theoretical advance with no impact on deployed ML-KEM or ML-DSA.
+- Cloudflare states the same, with numbers: the attack needs billions of logical qubits against thousands available today, and would be orders of magnitude slower than the best classical attacks.
+- Cloudflare moved its own full-PQ target from 2029 to 2027 within a day of the advisory.
 
 ## What is interpretation, not fact
 
