@@ -49,7 +49,7 @@ Key establishment, authentication, encryption at rest, and recovery are four sep
 | Surface | Record | Check |
 | --- | --- | --- |
 | TLS / mTLS | Negotiated group per leg: browser → CDN, CDN → origin, internal, outbound APIs. Keep the key exchange separate from the certificate that authenticates the peer. | See *Reading a TLS result* below. A forced-group test shows what a server accepts, not what the application uses. |
-| SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. | Prefer evidence you already have: an approved existing connection, or sanitized operator logs. `ssh -v host` performs a real login and can trip lockout or rate limiting. Where a login is authorized, `ssh -v host 2>&1 \| grep 'kex: algorithm'` reports what negotiated. `ssh -Q kex` and `ssh -V` report local capability only; `sshd -T` as root reports server config, not negotiation. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. |
+| SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. Keep key agreement and signatures in separate columns — see *Key establishment and signatures* below. | Prefer evidence you already have: an approved existing connection, or sanitized operator logs. `ssh -v host` performs a real login and can trip lockout or rate limiting. Where a login is authorized, `ssh -v host 2>&1 \| grep 'kex: algorithm'` reports what negotiated. `ssh -Q kex` and `ssh -V` report local capability only; `sshd -T` as root reports server config, not negotiation. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. |
 | Certificates and PKI | Roots, intermediates, leaf key types, enrollment and rotation automation, pinned or embedded trust, and how long old artifacts must stay verifiable. | `openssl x509 -noout -text` for key type and signature algorithm. Replacing a leaf does not migrate a trust chain. |
 | Code and firmware signing | Who can publish, what clients verify, and how long old signatures must validate. | Static review of CI config and release settings. This is the step most likely to require hardware replacement. |
 | At rest and backups | Symmetric bulk encryption is not the risk; public-key key wrapping and recovery envelopes are. | Locate rewrap paths. Do not export keys. A timestamp is not proof of recoverability — restore one harmless sample. |
@@ -67,6 +67,21 @@ Three separate questions, answered separately.
 3. **What does the application negotiate by default?** A forced-group test proves acceptance, not deployment. Confirm with the application's own diagnostics, approved endpoint telemetry, or a client that logs its negotiated group. Compare the TLS version as well as the group; a cipher suite name alone establishes nothing.
 
 Certificate validation is a fourth, independent check. `s_client` continues past verification errors unless told to stop, and prints `Verify return code` at the end. Read that code and treat any non-zero value as a failed check rather than a successful connection. Add `-verify_return_error` when the handshake should abort on failure.
+
+### Key establishment and signatures are not the same risk
+
+SSH does two independent cryptographic jobs, and they fail differently. Rank them separately.
+
+**Key establishment** produces the session key. Traffic captured today can be decrypted later if the exchange breaks. This is the only part of SSH where harvest-now-decrypt-later applies.
+
+**Signatures** — host keys and user authentication keys — prove an identity at the moment of use. Breaking a signature algorithm later does not reveal any past session, because the session key came from the key exchange. What it enables is *future* impersonation: forging a host key for a man-in-the-middle, or a user key to log in.
+
+The practical consequence: a weak key agreement is retroactive exposure and belongs at the front of the queue; a weak signing key is forward-looking and can be scheduled with the rest of the trust-anchor work. Report them separately, or a reader will rotate signing keys for a problem they do not have while leaving a harvestable exchange untouched.
+
+Two further notes:
+
+- `sntrup761x25519-sha512` is a hybrid and is what OpenSSH offers first by default. Confirm the negotiated value rather than assuming it.
+- `WarnWeakCrypto` in OpenSSH 10.6 covers key agreement only. It will stay silent about a non-post-quantum signing key, so do not read a clean log as coverage of both halves.
 
 ### Within National Security Systems
 
