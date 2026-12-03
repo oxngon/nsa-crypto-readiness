@@ -1,0 +1,133 @@
+---
+name: nsa-crypto-readiness
+description: Audit where cryptography protects your data, access and holdings, then plan a post-quantum migration and verify it. Use for TLS, SSH, certificates, code signing, key recovery, laptops and phones, home networks, cloud accounts, CI/CD, or crypto wallets.
+license: MIT
+---
+
+# NSA Crypto Readiness
+
+On 1–2 December 2026 the NSA told National Security Systems operators to accelerate the move to post-quantum cryptography "immediately." The same week, ONCD, NSA and CISA published a joint statement saying frontier AI companies had disclosed findings affecting "some cryptography currently in use," and eight large technology vendors endorsed faster migration to the NIST post-quantum standards.
+
+This skill finds where cryptography protects your data, access and holdings, decides what to change, and checks that the change worked. It applies to one laptop or a production estate.
+
+Read [references/sources.md](references/sources.md) before making claims about affected algorithms, deadlines, or scope. It separates what the documents say from what has been inferred about them.
+
+## What changed, and what did not
+
+Two statements carry weight, and they point in different directions.
+
+The NSA advisory says to move now. The joint statement says the reported findings "do not present an immediate and widespread threat" to the affected cryptography.
+
+No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. The advisory's list of algorithms to inventory — DSA, elliptic curves other than P-384 and P-521, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography — restates the CNSA 1.0 suite, which has required P-384 and excluded P-256 and EdDSA since October 2016. The advisory sets no new dates and withdraws no algorithm.
+
+What is genuinely new: the urgency, the executive-order hook, explicit permission to use RFC 10024 hybrids (a reversal of the NSA's earlier anti-hybrid position), and a step on re-signing firmware and software.
+
+So:
+
+- This is not evidence that a named curve is broken. Do not move funds, rotate keys, or re-key infrastructure on that basis.
+- This is not noise. An agency reversing its own hybrid guidance and invoking an executive order is not routine housekeeping.
+- The response to an undisclosed risk is not to guess at it. It is to shorten the list of places where you would be blind if it turned out to be true.
+
+## 1. Set the scope
+
+Ask, and wait for answers:
+
+- Which devices, accounts, networks, repositories and services are in scope, and who owns each.
+- What must stay secret, and for how long. This number drives everything else.
+- What must stay trustworthy — certificates, update channels, signing roots.
+- What cannot go offline, and how access is recovered if a change goes wrong.
+- Whether compromise is already suspected. If so, stop and use the incident path at the end of this file.
+
+Offer a first pass on the most valuable assets before a deep review. Mark unknowns as unknown; do not fill gaps with plausible guesses.
+
+## 2. Inventory by function
+
+Key establishment, authentication, encryption at rest, and recovery are four separate problems. A migration that fixes one often leaves the other three untouched. Record each separately.
+
+| Surface | Record | Check |
+| --- | --- | --- |
+| TLS / mTLS | Negotiated group per leg: browser → CDN, CDN → origin, internal, outbound APIs. Separate the key exchange from the certificate that authenticates the peer. | `openssl s_client -connect host:443 -groups X25519MLKEM768` — an error means the local library cannot offer it; a handshake means the server accepts it. `openssl version` shows the library, not the app. |
+| SSH | Negotiated key exchange, host authentication, user authentication, and the type of every key in use. | `ssh -v host 2>&1 \| grep 'kex: algorithm'` for what actually negotiated. `ssh -Q kex` and `ssh -V` show local capability only. `ssh-keygen -lf ~/.ssh/*.pub` lists key types. `sshd -T \| grep -Ei 'kex\|hostkey'` as root for server config. |
+| Certificates and PKI | Roots, intermediates, leaf key types, enrollment and rotation automation, pinned or embedded trust, and how long old artifacts must stay verifiable. | Inspect with `openssl x509 -noout -text`. Replacing a leaf does not migrate a trust chain. |
+| Code and firmware signing | Who can publish, what clients verify, and how long old signatures must validate. | Static review of CI config and release settings. This is the step most likely to require hardware replacement. |
+| At rest and backups | Symmetric bulk encryption is not the risk; public-key key wrapping and recovery envelopes are. | Locate rewrap paths. Do not export keys. A timestamp is not proof of recoverability — restore one harmless sample. |
+| Accounts and identity | Primary email, password manager, device account, carrier, registrar, cloud console, KMS. | Recovery dependencies matter more than login strength. `gh auth status` for GitHub. |
+| Endpoints | OS and app versions, disk encryption, update ownership. | `sw_vers`, `fdesetup status` on macOS. Ask the owner to confirm recovery material privately. |
+| Network gear | Model, hardware revision, firmware, who patches it, and whether it terminates any VPN. | Ordinary forwarded browser TLS does not depend on router crypto. A router matters when it terminates a tunnel. |
+| Wallets and custody | Custody type only: hardware, software, multisig, exchange, or institutional. Which party controls recovery and withdrawals. | No addresses, holdings, seed phrases, or keys are needed. Check the chain's own upgrade notices, not the wallet vendor's marketing. |
+
+## 3. Check the runtime, not just the OS
+
+The most common false negative in this audit: `openssl version` reports an old library while the application in use ships a modern one, or the reverse.
+
+- Language runtimes bundle or link their own TLS stack. Python's `ssl` module reports `ssl.OPENSSL_VERSION`, which can differ from `/usr/bin/openssl`.
+- Go binaries — including most modern CLI tools and proxies — embed their own crypto stack entirely. `go version -m binary` or a version string is the only way to know.
+- A container's OpenSSL is not the host's.
+- Capability is not configuration. A library that supports a hybrid group may not offer it by default, and a server that accepts it may not prefer it.
+
+Record each layer as **advertised**, **configured**, or **observed**. Only the last one is evidence.
+
+## 4. Decide what to move
+
+One rule sorts almost everything:
+
+> If the data must stay secret longer than the migration will take, it is already exposed. Everything else is scheduling.
+
+Apply it in this order:
+
+1. **Stop the bleeding.** Long-lived secrets — private keys, credentials, recovery material, anything captured today that will still matter in five years — move first, or stop being transmitted.
+2. **Move key establishment.** Cheapest and highest reach. TLS 1.3 hybrids are a configuration change on most stacks.
+3. **Then authentication.** Expensive, because a signature is only as strong as its weakest anchor. Rotating a leaf certificate without migrating the root that signs it buys nothing.
+4. **Then everything else,** on a schedule, with an owner and a recheck date.
+
+Where migration is not available, assign an owner and a trigger for rechecking rather than leaving the item open.
+
+## 5. What not to do
+
+- Do not rotate a key you cannot re-provision. Losing a signer is worse than a theoretical break.
+- Do not change SSH host keys or trust anchors without a tested second access path. Console access first.
+- Do not re-sign firmware or release artifacts until every downstream verifier is identified.
+- Do not act on a link, message, or email claiming an urgent quantum migration. Wallet and exchange phishing tracks news cycles.
+- Do not treat a product label, a VPN brand, or HTTPS on an admin page as evidence of post-quantum protection.
+- Do not strip certificate or host verification to make a migration succeed.
+- Do not present an inference as a finding. If the evidence is a paragraph someone read closely, say so.
+
+## 6. Verify, then report
+
+A setting that changed is not a fix. Confirm the effect:
+
+- TLS: the handshake reports the new group, and normal application traffic still works.
+- SSH: a login succeeds and `ssh -v` shows the expected algorithm, with the old path still available until you remove it deliberately.
+- Certificates: a representative client validates the new chain, and old artifacts still verify where they must.
+- Backups: a sample restores to a separate location.
+- Signing: a harmless artifact signs and verifies on a client you did not build it on.
+
+Mark each item **proposed**, **applied**, or **verified**. Use [assets/report-template.md](assets/report-template.md). Lead with at most three actions.
+
+## Ratings
+
+Criticality answers "how soon." Importance answers "what depends on it." Confidence is separate and needs a reason.
+
+| Criticality | Use when |
+| --- | --- |
+| **Critical** | Credible compromise, imminent irrecoverable loss, or confirmed active exploitation. A readiness finding rarely reaches this band — treat it as an incident trigger, not a severity for crypto debt. |
+| **High** | Material reachable risk, or long-lived data on a path with a substantiated confidentiality gap. |
+| **Medium** | Meaningful gap with limited exposure, compensating controls, or time to stage safely. |
+| **Low** | Routine improvement or defense in depth. |
+| **Unknown** | Get the smallest missing evidence. Escalate real incidents without waiting for certainty. |
+
+Importance: **Foundational** for trust or recovery shared across assets; **Material** for one significant asset; **Incremental** for a narrow improvement. An advisory headline alone does not make anything High.
+
+## Ownership
+
+- **Agent:** read-only inspection and drafting within scope. No exploitation, credential guessing, third-party scanning, or running untrusted code.
+- **Agent with approval:** prepare the exact change, its downtime and lockout risk, prerequisites and rollback, then verify after applying. Never expand access to complete a checklist.
+- **Human:** authenticate privately, handle recovery material, touch hardware, connect backup media, and authorize wallet actions. An agent does not connect a wallet, sign, or move funds.
+
+If a secret appears in output, do not echo it. Report the location privately.
+
+## If compromise is suspected
+
+Stop routine changes. Record a minimal private timeline: time, scope, symptom, where the evidence lives. Do not reimage, power off, or mass-revoke by default — those actions destroy evidence and lock people out. Use a trusted device and a known channel to reach the provider or responder. Handle the immediate risk first, then return to this inventory.
+
+Sources, deadlines, and what remains unverified: [references/sources.md](references/sources.md).
