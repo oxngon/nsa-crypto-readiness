@@ -70,6 +70,8 @@ Three separate questions, answered separately.
 
 Certificate validation is a fourth, independent check. `s_client` continues past verification errors unless told to stop, and prints `Verify return code` at the end. Read that code and treat any non-zero value as a failed check rather than a successful connection. Add `-verify_return_error` when the handshake should abort on failure.
 
+**Report the negotiated group, not the offered one.** The server chooses. Several large endpoints select `SecP256r1MLKEM768` even when the client offers `X25519MLKEM768` first, so "we send X25519MLKEM768" and "we get X25519MLKEM768" are different statements. Both are RFC 10024 hybrids and both carry the harvest-now-decrypt-later property, so either result is a pass — but a finding that names the wrong group is a finding nobody can reproduce.
+
 ### Deploying PQ TLS has a middlebox cost
 
 Enabling a hybrid key exchange is not free, and the cost lands on network inspection gear rather than on the endpoints.
