@@ -18,7 +18,9 @@ Advice to migrate now, and an assessment that the reported findings pose no imme
 
 The two statements answer different questions: how long a migration takes, and whether an attack exists today. Both hold, and the migration advice does not depend on the threat being real yet.
 
-No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. The advisory's inventory step says what to check for:
+No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. On 5 December 2026, Anthropic and OpenAI confirmed on the record that each found weaknesses in deployed cryptography separately, that the flaws are in mathematics which "have always existed", that NIST's post-quantum standards are unaffected, and that they will not publish their methods or discovery timelines. Plan on the details never arriving: the usable signals are the advisory's inventory list, the deadlines, and what vendors ship.
+
+The advisory's inventory step says what to check for:
 
 > Record which algorithms each system uses for key establishment, signatures, and certificates, particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography).
 
@@ -26,7 +28,7 @@ That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384
 
 What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, and a step on re-signing software and firmware.
 
-The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. The migration is being resourced and scheduled whether or not the threat is understood.
+The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. Anthropic and OpenAI state they are moving their own migration from several years out to the first half of 2027, with critical systems earlier. The migration is being resourced and scheduled whether or not the threat is understood.
 
 So:
 

@@ -8,6 +8,7 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 - **30 November 2026** — Anthropic publishes four papers on lattices, described by Anthropic as found by an internal AI model. One presents a quantum algorithm attacking module-lattice problems faster than previously known methods as one dimension grows.
 - **1 December 2026** — NCSC publishes its statement. ONCD, NSA and CISA publish the joint statement. NSA publishes its advisory and press release.
 - **2 December 2026** — Vendor joint statement published.
+- **5 December 2026** — Anthropic and OpenAI publish a joint statement confirming that each lab separately found weaknesses in deployed internet cryptography while testing unreleased models. See below.
 
 ## The documents
 
@@ -16,7 +17,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 | [NSA advisory: Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (PP-26-4956) | Six ordered actions, addressed to NSS owners, operators and vendors, framed as part of Executive Order 14412. Sets no new dates and withdraws no algorithm. |
 | [NSA press release](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) | The public framing: "immediately accelerate the transition to post-quantum cryptography." |
 | [ONCD / NSA / CISA joint statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities) | Confirms a disclosure by SI companies, and states the assessment that recent AI advances "do not present an immediate and widespread threat" to that cryptography. Does not identify the affected algorithm. |
-| [Vendor joint statement](https://openai.com/index/joint-statement-post-quantum-cryptography/) | Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, [OI] and Oracle endorse accelerating migration to the NIST PQC standards. It endorses migration; it does not identify a broken algorithm or attest to coverage in any product. |
+| [Vendor joint statement](https://openai.com/index/joint-statement-post-quantum-cryptography/) | Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle endorse accelerating migration to the NIST PQC standards. It endorses migration; it does not identify a broken algorithm or attest to coverage in any product. |
+| [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) (5 December 2026) | The labs state on the record that they separately found weaknesses in deployed cryptography, that the flaws are mathematical and pre-existing, that NIST's PQC standards are unaffected, and that their methods will not be published. Quoted below. |
 | [NCSC statement on recent post-quantum cryptography research](https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research) (1 December 2026) | Ollie Whitehouse, NCSC CTO, addresses the Anthropic papers directly. Quoted below. |
 | [NCSC migration timelines](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) (March 2025) | UK dates: 2031 for early, highest-priority migration; 2035 for completion. |
 | [CNSA 2.0 and Quantum Computing FAQ](https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF) (October 2026) | The CNSA 2.0 adoption dates and parameter choices. Quoted below. |
@@ -58,7 +60,7 @@ Its opening also states the ordering rationale: "quick wins with the broadest re
 
 > Our advice to organisations remains unchanged.
 
-Note what this establishes: the disclosed research, as the NCSC describes it, concerns **the PQC standards themselves**, not elliptic-curve cryptography. It is a quantum attack on lattice problems, assessed as impractical.
+Note what this establishes: the research *as the NCSC describes it on 1 December* concerns **the PQC standards themselves**, not elliptic-curve cryptography — it is a quantum attack on lattice problems, assessed as impractical. The 5 December statement later confirms a separate, undisclosed finding that is not the lattice work, so this passage should not be read as ruling out an elliptic-curve finding.
 
 ## What CNSA 2.0 actually says
 
@@ -100,6 +102,24 @@ It also states the encryption-before-authentication reasoning independently:
 
 > Someone can record encrypted traffic today and store it until they find a way to break it, so traffic that has to stay private for years needs post-quantum encryption now. Authentication is different. Breaking it in the future doesn't expose conversations that have already happened.
 
+## What Anthropic and OpenAI say
+
+The whole technical content of the statement is three sentences:
+
+> In recent months, while testing unreleased models, researchers at Anthropic and OpenAI separately found weaknesses in some of the cryptography that protects the internet.
+
+> The weaknesses are in the underlying mathematics and have always existed. These findings do not affect NIST's post-quantum standards and they aren't an immediate threat to the public.
+
+> These weaknesses are also unrelated to Anthropic's recent papers on lattice cryptography.
+
+On disclosure and timing:
+
+> We have restricted access to these findings, tightened security around our most capable models, and are not publishing our methods or exact discovery timelines.
+
+> Anthropic and OpenAI are aggressively bringing forward the migration of our own systems from several years out to the first half of 2027, with critical systems finishing migration earlier.
+
+What this establishes and what it does not. It establishes that a finding exists, that two labs reached it independently, that it is a pre-existing flaw in deployed mathematics rather than a new deployment error or an AI-introduced backdoor, and that it is distinct from the lattice papers. It does **not** name an algorithm, a curve, a parameter set, an attack cost, or an affected product, and the labs state that they will not publish those details. The statement is therefore decision-relevant, not technically verifiable: it closes the option of waiting for a paper.
+
 ## What is established
 
 - The advisory tells NSS operators to move now, in six ordered actions.
@@ -109,6 +129,10 @@ It also states the encryption-before-authentication reasoning independently:
 - NCSC assesses the Anthropic lattice result as a significant theoretical advance with no impact on deployed ML-KEM or ML-DSA.
 - Cloudflare states the same, with numbers: the attack needs billions of logical qubits against thousands available today, and would be orders of magnitude slower than the best classical attacks.
 - Cloudflare moved its own full-PQ target from 2029 to 2027 within a day of the advisory.
+- Anthropic and OpenAI confirm, on the record, that they independently found weaknesses in deployed internet cryptography, and that the flaws are in mathematics that "have always existed."
+- The labs state these findings do not affect the NIST PQC standards, and that they are unrelated to the November lattice papers.
+- Both labs are moving their own migration to the first half of 2027, with critical systems earlier.
+- The labs state they will not publish their methods or discovery timelines.
 
 ## What is interpretation, not fact
 
@@ -120,16 +144,18 @@ It also states the encryption-before-authentication reasoning independently:
 
 ## What is unknown
 
-- Which algorithm or parameter set the ONCD/NSA/CISA disclosure concerns. The joint statement does not name one.
-- Whether the ONCD disclosure and the Anthropic papers are the same finding.
-- The attack's cost and whether any variant is practical today. NCSC and CIRG both assess it as far out of reach.
+- Which algorithm or parameter set the disclosure concerns. The 5 December statement does not name one, and says the methods will not be published.
+- The attack's cost, and whether any variant is practical today. NCSC and CIRG assessed the lattice papers as far out of reach; neither assessment addresses the undisclosed finding.
 - Whether any deployed system is affected in a way a configuration change cannot address.
+- Whether the two labs found the same weakness or two different ones. "Separately" says independent discovery, not identical result.
+
+Answered since the first version of this file: the ONCD disclosure and the Anthropic lattice papers are **not** the same finding. The labs say so directly.
 
 No published document supports the claim that a specific named curve has been broken. Do not make that claim.
 
 ## Three traps worth naming
 
-**The ECC misreading.** The advisory's exclusion list is CNSA conformance, unchanged since 2016, and the publicly described research concerns lattice schemes. Reading the advisory as an announcement that 256-bit curves fell is unsupported twice over.
+**The ECC overreach.** The advisory's exclusion list is CNSA conformance, largely unchanged since 2016, and nothing published names a broken curve. The 5 December statement confirms a finding but withholds the algorithm, so reading it as an announcement that 256-bit curves fell remains unsupported — now by silence rather than by contradiction. The lattice papers are explicitly not the finding, which removes one earlier reason to dismiss the ECC reading, but supplies no evidence for it either.
 
 **The hybrid contradiction.** `X25519MLKEM768` contains X25519, a curve the same advisory says to inventory as unapproved. That is not an error: a hybrid is secure if either half holds. Whether a given deployment may use it depends on its authorization profile, which RFC 10024 does not decide.
 
