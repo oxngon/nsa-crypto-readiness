@@ -56,3 +56,17 @@ The skill is built on primary documents: the [NSA advisory](https://media.defens
 ## License
 
 The skill and README are available under the [MIT License](LICENSE). Linked third-party materials remain under their own terms. Not affiliated with or endorsed by any organization named here.
+
+---
+
+## Editorial: the most coherent reading of the guidance
+
+**Editorial.** This is an interpretation offered by a named cryptographer, not verified fact, not part of the advisory, and not guidance produced by this project. Added 2026-12-04.
+
+Alfred Menezes (co-author of the *Handbook of Applied Cryptography*) offered the most coherent read: the NSA guidance is consistent with a non-galactic n^(1/3) algorithm for ECDLP.
+
+Run the numbers:
+
+- **P-256:** 2^85 operations. At 10^18 ops/sec — a large nation-state cluster — that's about one year per key. Feasible, but barely.
+- **P-384:** 2^128. At the same rate: 10^13 years. Untouchable.
+- **RSA-3072:** untouched.
