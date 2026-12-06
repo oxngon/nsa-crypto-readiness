@@ -9,6 +9,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 - **1 December 2026** — NCSC publishes its statement. ONCD, NSA and CISA publish the joint statement. NSA publishes its advisory and press release.
 - **2 December 2026** — Vendor joint statement published.
 - **5 December 2026** — Anthropic and OpenAI publish a joint statement confirming that each lab separately found weaknesses in deployed internet cryptography while testing unreleased models. See below.
+- **3 December 2026** — Justin Drake (Ethereum Foundation) posts that secp256k1 "can no longer be considered unconditionally safe" and that BLS12-381 and BN254 are "even more exposed." He labels his own attack-runtime figures speculative. Quoted below.
+- **6 December 2026** — The Ethereum Foundation publishes a security warning: BN254 "should now be treated as insecure, including against classical, non-quantum attackers," with withdrawal advice for Tornado Cash users. See below.
 
 ## The documents
 
@@ -19,6 +21,8 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 | [ONCD / NSA / CISA joint statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities) | Confirms a disclosure by SI companies, and states the assessment that recent AI advances "do not present an immediate and widespread threat" to that cryptography. Does not identify the affected algorithm. |
 | [Vendor joint statement](https://openai.com/index/joint-statement-post-quantum-cryptography/) | Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle endorse accelerating migration to the NIST PQC standards. It endorses migration; it does not identify a broken algorithm or attest to coverage in any product. |
 | [Anthropic and OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) (5 December 2026) | The labs state on the record that they separately found weaknesses in deployed cryptography, that the flaws are mathematical and pre-existing, that NIST's PQC standards are unaffected, and that their methods will not be published. Quoted below. |
+| [A security warning about the BN254 curve](https://blog.ethereum.org/en/2026/12/06/bn254-security-warning) (Ethereum Foundation, 6 December 2026) | The first institutional advisory naming a specific curve as insecure against classical attackers, with named affected systems and user instructions. Quoted below. |
+| [Justin Drake on secp256k1](https://x.com/drakefjustin/status/2128545577956782355) (3 December 2026) | A named researcher's assessment that secp256k1 is no longer unconditionally safe and that pairing curves are more exposed. Explicitly labels the runtime estimates speculative. Quoted below. |
 | [NCSC statement on recent post-quantum cryptography research](https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research) (1 December 2026) | Ollie Whitehouse, NCSC CTO, addresses the Anthropic papers directly. Quoted below. |
 | [NCSC migration timelines](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) (March 2025) | UK dates: 2031 for early, highest-priority migration; 2035 for completion. |
 | [CNSA 2.0 and Quantum Computing FAQ](https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF) (October 2026) | The CNSA 2.0 adoption dates and parameter choices. Quoted below. |
@@ -120,6 +124,40 @@ On disclosure and timing:
 
 What this establishes and what it does not. It establishes that a finding exists, that two labs reached it independently, that it is a pre-existing flaw in deployed mathematics rather than a new deployment error or an AI-introduced backdoor, and that it is distinct from the lattice papers. It does **not** name an algorithm, a curve, a parameter set, an attack cost, or an affected product, and the labs state that they will not publish those details. The statement is therefore decision-relevant, not technically verifiable: it closes the option of waiting for a paper.
 
+## What the Ethereum Foundation says
+
+The Foundation's warning is short and operational:
+
+> BN254 should now be treated as insecure, including against classical, non-quantum attackers.
+
+> Tornado Cash users are recommended to calmly withdraw their funds in the coming weeks. Do not panic and do not rush: withdrawal is one transaction per deposit.
+
+> Rollups, bridges and applications using BN254 proofs, on any chain, should re-examine their defence in depth. Most Ethereum applications remain unaffected.
+
+> Ethereum L1 is not at risk. ETH and tokens in normal accounts don't depend on BN254, so no action is needed.
+
+The warning gives no attack, cost, or evidence of exploitation. It names BN254, Tornado Cash, and by implication RAILGUN, Privacy Pools, and any rollup or bridge verifying BN254 proofs.
+
+Why BN254 first: it was already the thinnest margin in the stack. EIP-2537, written when Ethereum added a second curve, states that the BN254 operations "only provide 80 bits of security" against "120+ bits" for its replacement. BN254 is also pairing-friendly, with embedding degree 12, so its security rests on discrete log in a large extension field — the target of index-calculus attacks, not generic Pollard rho.
+
+Justin Drake's 3 December post, quoted:
+
+> The industry's cherished secp256k1 can no longer be considered unconditionally safe. Frontier mathematical superintelligence has found an improved classical attack on elliptic curve discrete log. No quantum computer required. BLS12-381 and BN254, with their additional pairing structure, are even more exposed.
+
+> Unfortunately the attack runtime is not public. Full disclosure: this paragraph is me making speculative best guesses. It could be a 2^{n/3} attack, a weak L_{1/2} subexponential attack, or something else entirely.
+
+> secp256k1 has no security margin beyond 128 bits, so even a 2^{n/3} attack could degrade security to ~85 bits.
+
+> If you hold less than $10M in assets, no action is currently required. Sit tight, and do not fall for scams.
+
+> cracking a single key went from physically impossible to merely extremely economically costly. It is now a game of incentives, with the largest and juiciest targets most at risk.
+
+> Binance, with hundreds of billions of dollars in two exposed BTC addresses, should migrate ASAP.
+
+He advocates migrating "within weeks, e.g. 8-12 weeks," on the reasoning that open-weight models trail unreleased frontier models by months.
+
+Read the epistemics carefully. The BN254 warning is an institutional instruction. The `2^{n/3}` exponent and the 85-bit figure are Drake's own words, and he calls them "speculative best guesses" in the same post. Treat the first as a fact about what the Foundation published; treat the second as a well-placed estimate, not a result.
+
 ## What is established
 
 - The advisory tells NSS operators to move now, in six ordered actions.
@@ -133,10 +171,17 @@ What this establishes and what it does not. It establishes that a finding exists
 - The labs state these findings do not affect the NIST PQC standards, and that they are unrelated to the November lattice papers.
 - Both labs are moving their own migration to the first half of 2027, with critical systems earlier.
 - The labs state they will not publish their methods or discovery timelines.
+- The Ethereum Foundation states, on 6 December, that BN254 "should now be treated as insecure, including against classical, non-quantum attackers," that Ethereum L1 and ordinary wallets are unaffected, and that Tornado Cash users should withdraw over the coming weeks.
+- The Foundation names rollups, bridges and SNARK applications using BN254 proofs as needing to re-examine their defence in depth. No exploit, loss, or forged proof is reported.
+- Justin Drake states that secp256k1 "can no longer be considered unconditionally safe" and that BLS12-381 and BN254 are "even more exposed" due to pairing structure.
+- BN254 already carried a documented 80-bit security estimate in EIP-2537, against 120+ bits for its replacement. It was the thinnest margin in Ethereum's stack before this week.
+- The attack is described as classical, requiring no quantum computer.
 
 ## What is interpretation, not fact
 
-- **That the disclosure targets 256-bit elliptic curves.** Argued most prominently by [Filippo Valsorda](https://words.filippo.io/nsa-advisory/) from the exclusion pattern. It is not stated in any government document, and NCSC's description points at lattice schemes instead. Attribute it, and note the tension, if you use it.
+- **The magnitude of the attack.** Drake's `2^{n/3}` framing and the ~85-bit figure for secp256k1 are his own, and he labels them "speculative best guesses" in the same post. Valsorda's earlier reading of the exclusion pattern pointed the same way. The curve class is no longer in doubt; the exponent still is.
+- **That the same attack explains the advisory.** Now well supported — the Foundation names a curve class and the labs describe a pre-existing mathematical weakness — but no document connects the two formally, and the labs will not publish the method.
+- **That the disclosure targets 256-bit elliptic curves.** Originally argued by [Filippo Valsorda](https://words.filippo.io/nsa-advisory/) from the exclusion pattern, and now effectively corroborated by the Foundation's BN254 warning and Drake's statement. The pairing-curve emphasis (BN254, BLS12-381) is a refinement, not the original claim.
 - **That "no immediate and widespread threat" implies a real but costly attack.** Valsorda's reading: the two words are separate claims, and an attack can be practical for whoever can afford it while remaining too expensive to spread. Reasonable and useful, but it is a reading of a sentence, not a finding in the document.
 - **That WireGuard should be protected with a pre-shared key.** The mechanism is documented; the recommendation to set one is this skill's judgment about relative risk, not a statement from any of the sources above.
 - **That the advisory responds to the Anthropic papers.** The timing and the joint statement's wording are consistent with it, but no document says so.
@@ -144,18 +189,19 @@ What this establishes and what it does not. It establishes that a finding exists
 
 ## What is unknown
 
-- Which algorithm or parameter set the disclosure concerns. The 5 December statement does not name one, and says the methods will not be published.
-- The attack's cost, and whether any variant is practical today. NCSC and CIRG assessed the lattice papers as far out of reach; neither assessment addresses the undisclosed finding.
-- Whether any deployed system is affected in a way a configuration change cannot address.
+- The algorithm itself. The labs say the methods will not be published; nobody has posted a cost model with a derivation.
+- The attack's cost and runtime. Drake says the runtime is "not public" and his figures are guesses. No benchmark, no challenge key solved in public.
+- Whether any key has actually been recovered, or any proof forged. As of 6 December, no exploit or loss has been reported.
 - Whether the two labs found the same weakness or two different ones. "Separately" says independent discovery, not identical result.
+- Whether the effect on pairing curves is the same mechanism as the effect on generic 256-bit curves, or a second, related result.
 
 Answered since the first version of this file: the ONCD disclosure and the Anthropic lattice papers are **not** the same finding. The labs say so directly.
 
-No published document supports the claim that a specific named curve has been broken. Do not make that claim.
+Answered on 6 December: one curve has been publicly named. BN254 is declared insecure against classical attackers by its main institutional user. That is a statement about a curve, not about a recovered key — no attack, cost, or exploitation has been published. Do not upgrade it into "ECC is broken" or "Bitcoin is broken."
 
 ## Three traps worth naming
 
-**The ECC overreach.** The advisory's exclusion list is CNSA conformance, largely unchanged since 2016, and nothing published names a broken curve. The 5 December statement confirms a finding but withholds the algorithm, so reading it as an announcement that 256-bit curves fell remains unsupported — now by silence rather than by contradiction. The lattice papers are explicitly not the finding, which removes one earlier reason to dismiss the ECC reading, but supplies no evidence for it either.
+**The flat-ECC trap.** The correction has flipped. Until 5 December the error was assuming elliptic curves were targeted; since 6 December the error is assuming all elliptic curves are equally affected. They are not. BN254 was already at ~80 bits per EIP-2537 and is now declared insecure; secp256k1 is at ~85 bits under Drake's estimate and is not; Ethereum L1 and ordinary wallets need no action while Tornado Cash users are told to withdraw. Revise risk per curve and per margin, not per family. The same trap has a second jaw: RSA is not implicated at all, so this is not a general public-key break.
 
 **The hybrid contradiction.** `X25519MLKEM768` contains X25519, a curve the same advisory says to inventory as unapproved. That is not an error: a hybrid is secure if either half holds. Whether a given deployment may use it depends on its authorization profile, which RFC 10024 does not decide.
 

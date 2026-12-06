@@ -18,7 +18,7 @@ Advice to migrate now, and an assessment that the reported findings pose no imme
 
 The two statements answer different questions: how long a migration takes, and whether an attack exists today. Both hold, and the migration advice does not depend on the threat being real yet.
 
-No published document names the affected algorithm, the attack, its cost, or a curve that has been defeated. On 5 December 2026, Anthropic and OpenAI confirmed on the record that each found weaknesses in deployed cryptography separately, that the flaws are in mathematics which "have always existed", that NIST's post-quantum standards are unaffected, and that they will not publish their methods or discovery timelines. Plan on the details never arriving: the usable signals are the advisory's inventory list, the deadlines, and what vendors ship.
+On 5 December 2026, Anthropic and OpenAI confirmed on the record that each found weaknesses in deployed cryptography separately, that the flaws are in mathematics which "have always existed", that NIST's post-quantum standards are unaffected, and that they will not publish their methods or discovery timelines. On 6 December the Ethereum Foundation went further and named a curve: BN254 "should now be treated as insecure, including against classical, non-quantum attackers." No attack, cost, or exploitation has been published, and the labs say the method will not be. Plan on the details never arriving: the usable signals are named curves, the deadlines, and what vendors ship.
 
 The advisory's inventory step says what to check for:
 
@@ -28,12 +28,25 @@ That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384
 
 What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, and a step on re-signing software and firmware.
 
-The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. Anthropic and OpenAI state they are moving their own migration from several years out to the first half of 2027, with critical systems earlier. The migration is being resourced and scheduled whether or not the threat is understood.
+The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. Anthropic and OpenAI state they are moving their own migration from several years out to the first half of 2027, with critical systems earlier. Justin Drake advocates custodians migrate "within weeks, e.g. 8-12 weeks," on the reasoning that open-weight models trail frontier models by months. The migration is being resourced and scheduled whether or not the threat is understood.
+
+### Curve margins are not uniform
+
+The single most common error now is treating "elliptic curves are affected" as one fact. It is a family of facts with very different margins:
+
+- **BN254** — declared insecure. Already at roughly 80 bits per EIP-2537 before this week. Pairing-friendly, so it also carries extension-field exposure. This is the one with an active instruction attached.
+- **BLS12-381** — pairing structure, described as "even more exposed" by Drake. No institutional instruction yet; treat as next in line.
+- **secp256k1** — no margin beyond 128 bits; ~85 bits under Drake's own *speculative* estimate. Expensive, not free. Ordinary wallets are not being told to act.
+- **P-256 / Curve25519** — 256-bit generic curves, same class of exposure, same order of cost.
+- **RSA** — not implicated by any published account.
+
+Do not average these into "crypto is broken," and do not let the loudest curve set the advice for the quiet ones.
 
 So:
 
-- This is not evidence that a named curve is broken. Do not move funds, rotate keys, or re-key infrastructure on that basis.
-- The deadline is real even though the threat is not yet characterised. Those are separate conclusions; plan for the first and do not assume the second.
+- BN254-dependent systems are the actionable case today. Everything else is a margin question, not an incident.
+- For anything you operate, ask one question first: does it verify BN254 (alt_bn128) proofs? If yes, proof validity is no longer a security boundary, and the fix is migration, not monitoring.
+- The deadline is real even though the threat is not fully characterised. Those are separate conclusions; plan for the first and do not assume the second.
 - The response to an undisclosed risk is not to guess at it. It is to shorten the list of places where you would be blind if it turned out to be true.
 
 ## 1. Set the scope
@@ -65,6 +78,19 @@ Key establishment, authentication, encryption at rest, and recovery are four sep
 | Endpoints | OS and app versions, disk encryption, update ownership. | `sw_vers`, `fdesetup status` on macOS. Ask the owner to confirm recovery material privately. |
 | Network gear | Model, hardware revision, firmware, who patches it, and whether it terminates any VPN. | Ordinary forwarded browser TLS does not depend on router crypto. A router matters when it terminates a tunnel. |
 | Wallets and custody | Custody type only: hardware, software, multisig, exchange, or institutional. Which party controls recovery and withdrawals. | No addresses, holdings, seed phrases, or keys are needed. Check the chain's own upgrade notices, not the wallet vendor's marketing. |
+
+### SNARK verification and BN254
+
+If anything in scope verifies zero-knowledge proofs on-chain or off-chain, check the curve before anything else. Grep for `alt_bn128`, `bn254`, `0x06`, `0x07`, `0x08` (the EIP-196/197 precompile addresses), `groth16`, `snarkjs`, and your verifier contract addresses.
+
+If BN254 is in use:
+
+- Treat a valid proof as unauthenticated input. The security model that says "only someone who knows the witness can produce this proof" is the thing that is reported broken.
+- The exposure is not theft of a key; it is **forged authorisation**. In a privacy pool that means withdrawing someone else's deposit. In a bridge or rollup it means proving a state transition that did not happen.
+- Migration targets, in order: a curve not on the affected list, then hash-based signatures where the design allows. Drake says hash-based support in contracts and wallets is months away, not days.
+- For a pool holding user funds, the operational answer is withdrawal, not an upgrade — and it should be calm and one deposit at a time, as the Foundation advises.
+
+Do not extend this finding to ordinary wallet keys. Ethereum L1, ETH, ERC-20 balances, and Bitcoin keys do not depend on BN254.
 
 ### Reading a TLS result
 
