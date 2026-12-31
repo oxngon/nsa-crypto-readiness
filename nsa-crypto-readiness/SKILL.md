@@ -8,6 +8,8 @@ license: MIT
 
 On 1–2 December 2026 the NSA told National Security Systems operators to accelerate the move to post-quantum cryptography "immediately." The same week, ONCD, NSA and CISA published a joint statement reporting that frontier AI companies had disclosed findings affecting "some cryptography currently in use." Eight large technology vendors separately endorsed faster migration to the NIST post-quantum standards.
 
+On 30 December 2026 ODNI, ONCD, NSA, CISA and NIST followed up with a statement that names the algorithms and asks for them to move on an accelerated timeline: DSA, deprecated Diffie-Hellman groups (IKE groups 22, 23 and 24), elliptic-curve pairing-based cryptography, and prime-field elliptic curves other than P-384 or P-521 — explicitly including ECDH P-256, ECDSA P-256 and Ed25519. It treats DSA, deprecated DH and pairing-based as the most vulnerable, to be mitigated immediately, and the elliptic-curve set as to be transitioned quickly. The same day NIST published dates: P-256 and Ed25519 are deprecated now and disallowed after 31 December 2027; RSA and P-384-and-larger curves are deprecated after 31 December 2028; all quantum-vulnerable public-key algorithms are planned to be generally disallowed after 31 December 2032.
+
 This skill finds where cryptography protects your data, access and holdings, decides what to change, and checks that the change worked. It applies to one laptop or a production estate.
 
 Read [references/sources.md](references/sources.md) before making claims about affected algorithms, deadlines, or scope. It quotes the primary documents, separates what they say from what has been inferred, and lists what remains unknown.
@@ -24,9 +26,9 @@ The advisory's inventory step says what to check for:
 
 > Record which algorithms each system uses for key establishment, signatures, and certificates, particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography).
 
-That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384 and excluded EdDSA since October 2016, and P-256 was already outside it. The advisory sets no new dates and withdraws no algorithm.
+That is a conformance check against the CNSA suites. CNSA 1.0 has required P-384 and excluded EdDSA since October 2016, and P-256 was already outside it. The 1 December advisory set no new dates and withdrew no algorithm. The 30 December follow-up and NIST's transition page now name the same set as migration targets and put dates on them — so read the CNSA framing as background and the 30 December list as the instruction.
 
-What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, and a step on re-signing software and firmware.
+What is genuinely new: the urgency and executive-order framing, the instruction to use RFC 10024 where a hybrid key exchange is needed, a step on re-signing software and firmware, and — since 30 December — a named list of algorithms with NIST dates attached.
 
 The schedule has also moved. Cloudflare announced it would be fully post-quantum by 2029, then brought that date forward to 2027 within a day of the advisory, with dated milestones and a requirement that critical vendors use post-quantum cryptography. Anthropic and OpenAI state they are moving their own migration from several years out to the first half of 2027, with critical systems earlier. Justin Drake advocates custodians migrate "within weeks, e.g. 8-12 weeks," on the reasoning that open-weight models trail frontier models by months. The migration is being resourced and scheduled whether or not the threat is understood.
 
@@ -37,7 +39,7 @@ The single most common error now is treating "elliptic curves are affected" as o
 - **BN254** — declared insecure. Already at roughly 80 bits per EIP-2537 before this week. Pairing-friendly, so it also carries extension-field exposure. This is the one with an active instruction attached.
 - **BLS12-381** — pairing structure, described as "even more exposed" by Drake. No institutional instruction yet; treat as next in line.
 - **secp256k1** — no margin beyond 128 bits; ~85 bits under Drake's own *speculative* estimate. Expensive, not free. Ordinary wallets are not being told to act.
-- **P-256 / Curve25519** — 256-bit generic curves, same class of exposure, same order of cost.
+- **P-256 / Curve25519** — 256-bit generic curves, same class of exposure, same order of cost. On 30 December the USG named P-256 and Ed25519 for accelerated migration, and NIST deprecated both with disallowance after 31 December 2027.
 - **RSA** — not implicated by any published account.
 
 Do not average these into "crypto is broken," and do not let the loudest curve set the advice for the quiet ones.
@@ -48,6 +50,32 @@ So:
 - For anything you operate, ask one question first: does it verify BN254 (alt_bn128) proofs? If yes, proof validity is no longer a security boundary, and the fix is migration, not monitoring.
 - The deadline is real even though the threat is not fully characterised. Those are separate conclusions; plan for the first and do not assume the second.
 - The response to an undisclosed risk is not to guess at it. It is to shorten the list of places where you would be blind if it turned out to be true.
+
+### The 30 December follow-up: named algorithms and dates
+
+The follow-up statement is the first USG document in this sequence to name algorithms rather than a class. Migrate these on an accelerated timeline:
+
+- DSA
+- Deprecated Diffie-Hellman groups (IKE groups 22, 23 and 24)
+- Elliptic-curve pairing-based cryptography
+- Prime-field elliptic curves other than P-384 or P-521 — explicitly including ECDH P-256, ECDSA P-256 and Ed25519
+
+It tiers them. DSA, the deprecated DH groups and pairing-based cryptography "are the most vulnerable and should be mitigated immediately" — configure or update to approved cryptography, apply compensating controls that eliminate the exposure, or add layers of protection until the update lands. Elliptic-curve cryptography "should be quickly transitioned", per NSA's CSA and NIST/CISA guidance.
+
+Prioritisation, when algorithms and exposure are equal: high-value assets first; then confidentiality risk to long-term sensitive data, keys underpinning trust infrastructure and authentication, exposure to adversarial attack (internet-facing before internal), and time to transition.
+
+Interim targets: NIST's revised algorithm guidance for industry; CNSA 2.0 for National Security Systems, or CNSA 1.0 until CNSA 2.0 can be implemented in the environment.
+
+NIST's Cryptographic Algorithm Transitions page (updated 30 December 2026; supersedes SP 800-131A and IR 8547) puts dates on the same set:
+
+| From | Status |
+| --- | --- |
+| Now | ECC on curves smaller than 384 bits — including P-256 and Ed25519 — deprecated; NIST recommends migrating off them now. Finite-field DH and MQV with FIPS 186-type parameters disallowed. |
+| After 31 December 2027 | Those curves disallowed, except legacy use: verifying signatures and recomputing keys for information already protected. |
+| After 31 December 2028 | Other quantum-vulnerable public-key algorithms, including RSA and ECC on P-384 and larger curves, deprecated. |
+| After 31 December 2032 | Quantum-vulnerable public-key algorithms planned to be generally disallowed. |
+
+Read the dates as NIST's, not as the NSA's: the advisory itself still sets no dates, and NSS answers to CNSA 2.0's schedule. The two are compatible, and the NIST dates are the earliest concrete deadlines published for anyone outside NSS. Executive Order 14412 (22 June 2026) is where the federal clock comes from: PQC key establishment for high-value assets and high-impact systems by 31 December 2030, digital signatures by 31 December 2031.
 
 ## 1. Set the scope
 
@@ -139,6 +167,7 @@ Two further notes:
 
 - `sntrup761x25519-sha512` is a hybrid and is what OpenSSH offers first by default. Confirm the negotiated value rather than assuming it.
 - `WarnWeakCrypto` in OpenSSH 10.6 covers key agreement only. It will stay silent about a non-post-quantum signing key, so do not read a clean log as coverage of both halves.
+- Ed25519 is named in the 30 December list. The first post-quantum SSH signature key type is `ssh-mldsa44-ed25519` (OpenSSH 10.6). Where the distro does not ship it yet, record the trigger and a recheck date; do not rotate to P-384 or RSA-3072 as an interim, because that changes every trust anchor for little gain.
 
 ### WireGuard and tunnels
 
@@ -175,6 +204,8 @@ RFC 10024 defines three TLS 1.3 hybrid groups — `X25519MLKEM768`, `SecP256r1ML
 
 The same caution applies to parameter and date claims. The advisory is addressed to NSS. Whatever its scope, it is not a universal standard, and CNSA 2.0 choices are not a default for everyone else.
 
+The 30 December statement adds the interim step explicitly: NSS owners migrate to CNSA 2.0, or to CNSA 1.0 until CNSA 2.0 implementations are possible in the environment; industry should migrate to algorithms that remain approved in NIST's revised guidance.
+
 ## 3. Check the runtime, not just the OS
 
 The most common false negative in this audit: `openssl version` reports an old library while the application in use ships a modern one, or the reverse.
@@ -191,6 +222,8 @@ Record each layer as **advertised**, **configured**, or **observed**. Only obser
 ## 4. Decide what to move
 
 Rank by what an adversary could hold today and still need later. Three inputs set the order: how long the data must stay sensitive, how long the migration will take, and how much uncertainty surrounds the timing of a practical attack. Where all three are long, the item goes to the front.
+
+The 30 December statement adds its own prioritisation, which agrees with the order below: high-value assets and related systems first, assuming algorithms and exposure are equal; then confidentiality risk to long-term sensitive data, keys underpinning trust infrastructure and authentication, exposure to adversarial attack (internet-facing before internal), and time to transition.
 
 Default sequence:
 

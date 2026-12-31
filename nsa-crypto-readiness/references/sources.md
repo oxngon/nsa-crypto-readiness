@@ -4,6 +4,7 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 
 ## Timeline
 
+- **22 June 2026** — Executive Order 14412, "Securing the Nation Against Advanced Cryptographic Attacks," is signed. Federal high-value assets and high-impact systems: PQC key establishment by 31 December 2030, digital signatures by 31 December 2031.
 - **16 November 2026** — Anthropic shares results with members of the Cryptography Incident Review Group (CIRG) before publication, per CIRG's own assessment.
 - **30 November 2026** — Anthropic publishes four papers on lattices, described by Anthropic as found by an internal AI model. One presents a quantum algorithm attacking module-lattice problems faster than previously known methods as one dimension grows.
 - **1 December 2026** — NCSC publishes its statement. ONCD, NSA and CISA publish the joint statement. NSA publishes its advisory and press release.
@@ -11,11 +12,16 @@ Read this before attributing a claim to any document below. Quotes are verbatim;
 - **5 December 2026** — Anthropic and OpenAI publish a joint statement confirming that each lab separately found weaknesses in deployed internet cryptography while testing unreleased models. See below.
 - **3 December 2026** — Justin Drake (Ethereum Foundation) posts that secp256k1 "can no longer be considered unconditionally safe" and that BLS12-381 and BN254 are "even more exposed." He labels his own attack-runtime figures speculative. Quoted below.
 - **6 December 2026** — The Ethereum Foundation publishes a security warning: BN254 "should now be treated as insecure, including against classical, non-quantum attackers," with withdrawal advice for Tornado Cash users. See below.
+- **23 December 2026** — NIST publishes its Cryptographic Algorithm Transitions project page.
+- **30 December 2026** — ODNI, ONCD, NSA, CISA and NIST publish a follow-up joint statement naming the algorithms to migrate; the same day NIST updates the transition page with dated deprecations. See below.
 
 ## The documents
 
 | Source | What it supports |
 | --- | --- |
+| [USG follow-up joint statement on post-quantum cryptography](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/) (30 December 2026) | Names the algorithms to migrate on an accelerated timeline, tiers the most vulnerable for immediate mitigation, and states the priority factors. Quoted below. |
+| [NIST Cryptographic Algorithm Transitions](https://csrc.nist.gov/projects/crypto-transitions) (created 23 December 2026, updated 30 December 2026) | Dated deprecations and disallowances; supersedes SP 800-131A and NIST IR 8547. Quoted below. |
+| [Executive Order 14412](https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/) (22 June 2026) | The federal migration clock: PQC key establishment for high-value assets and high-impact systems by 31 December 2030, signatures by 31 December 2031. |
 | [NSA advisory: Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (PP-26-4956) | Six ordered actions, addressed to NSS owners, operators and vendors, framed as part of Executive Order 14412. Sets no new dates and withdraws no algorithm. |
 | [NSA press release](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) | The public framing: "immediately accelerate the transition to post-quantum cryptography." |
 | [ONCD / NSA / CISA joint statement](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities) | Confirms a disclosure by SI companies, and states the assessment that recent AI advances "do not present an immediate and widespread threat" to that cryptography. Does not identify the affected algorithm. |
@@ -57,6 +63,55 @@ On roots:
 > Verify the use of RSA 3K or P-384 as the base size for roots when updating infrastructure.
 
 Its opening also states the ordering rationale: "quick wins with the broadest reach first: starting with gaining visibility, updating TLS and trust/signing dependencies, enabling needed capabilities through updates and upgrades, and containing what cannot yet be remediated."
+
+## What the 30 December follow-up says
+
+On the assessment:
+
+> As noted in our recent Joint Statement, the US Government has determined that mathematical discoveries by US frontier SI labs have revealed novel findings that pose a risk to some traditional public key cryptography. Our assessment has not changed, and this call for accelerated Post-Quantum Cryptographic (PQC) migration should be treated with an increased sense of urgency and prioritization.
+
+On the list:
+
+> We are advising that the following cryptographic algorithms should be migrated to PQC on an accelerated timeline to ensure the security of sensitive information:
+>
+> - DSA (Digital Signature Algorithm)
+> - Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)
+> - Elliptic Curve Pairing-based cryptography
+> - Cryptography based on Prime Field Elliptic Curves other than P-384 or P-521 (such as EC DH P-256, EC DSA P-256, or Ed25519)
+
+On the tiering:
+
+> Of the above, DSA, the deprecated Diffie-Hellman groups, and pairing-based cryptography are the most vulnerable and should be mitigated immediately by configuring or updating to approved cryptography, implementing other compensating controls which eliminate exposure to adversary attack, and/or adding layers of protection until full configuration or updates can be implemented.
+
+> Elliptic curve cryptography should be quickly transitioned in accordance with NSA's CSA and guidance from NIST and CISA.
+
+On prioritisation:
+
+> High-value assets and related systems should be prioritized over other assets, assuming algorithms and exposure are the same.
+
+> Along with algorithm brittleness and system value, prioritization should account for confidentiality risks to long-term sensitive data, keys underpinning trust infrastructure and authentication, exposure to adversarial attack (e.g., internet-facing versus internal system), and time to transition.
+
+On the interim step:
+
+> Where needed as an interim step, industry should migrate to algorithms that remain approved in NIST's revised cryptographic algorithm guidelines. National security systems owners should migrate to Commercial National Security Algorithm (CNSA) 2.0, or CNSA 1.0 until the 2.0 algorithm implementations are possible in your environment.
+
+It names no attack, cost, or evidence of exploitation, and it does not say the assessment changed — it says the urgency did.
+
+## What NIST's transition page says
+
+From the Cryptographic Algorithm Transitions overview, "Last Updated: December 30, 2026":
+
+> NIST approves cryptographic algorithms, key sizes and other parameters for specific uses, and sets the dates when an approval ends. ... The statuses and dates on this page supersede the transition guidelines in SP 800-131A and NIST IR 8547.
+
+> Continued progress toward a cryptanalytically relevant quantum computer, along with cryptanalytic advances recently disclosed by U.S. frontier SI labs that affect traditional public-key algorithms, has made the migration to post-quantum cryptography (PQC) more urgent. ... NIST has assessed the recent research and remains confident in the security of its PQC standards.
+
+> **Now:** elliptic-curve cryptography on curves smaller than 384 bits, including P-256 and Ed25519, is deprecated. NIST recommends migrating off these curves now. Finite-field Diffie-Hellman and MQV with FIPS 186-type parameters are disallowed.
+>
+> **After December 31, 2027:** those elliptic curves are disallowed. The only exception is legacy use: verifying signatures and recomputing keys for information that is already protected.
+>
+> **After December 31, 2028:** other quantum-vulnerable public-key algorithms, such as RSA and elliptic-curve cryptography on P-384 and larger curves, are deprecated.
+>
+> **After December 31, 2032:** quantum-vulnerable public-key algorithms are planned to be generally disallowed.
 
 ## What NCSC actually says
 
@@ -176,6 +231,10 @@ Read the epistemics carefully. The BN254 warning is an institutional instruction
 - Justin Drake states that secp256k1 "can no longer be considered unconditionally safe" and that BLS12-381 and BN254 are "even more exposed" due to pairing structure.
 - BN254 already carried a documented 80-bit security estimate in EIP-2537, against 120+ bits for its replacement. It was the thinnest margin in Ethereum's stack before this week.
 - The attack is described as classical, requiring no quantum computer.
+- The 30 December follow-up names DSA, deprecated DH groups (IKE 22, 23 and 24), pairing-based cryptography and prime-field curves other than P-384/P-521 — including P-256 and Ed25519 — for accelerated migration, and tiers DSA, deprecated DH and pairing-based as most vulnerable for immediate mitigation.
+- The same day, NIST's transition page deprecated P-256 and Ed25519, disallowed them after 31 December 2027, deprecated RSA and P-384-and-larger after 31 December 2028, and planned general disallowance after 31 December 2032.
+- The 30 December statement states the assessment "has not changed" and that the urgency did.
+- Executive Order 14412 (22 June 2026) sets 31 December 2030 for PQC key establishment and 31 December 2031 for digital signatures on federal high-value assets and high-impact systems.
 
 ## What is interpretation, not fact
 
@@ -194,6 +253,7 @@ Read the epistemics carefully. The BN254 warning is an institutional instruction
 - Whether any key has actually been recovered, or any proof forged. As of 6 December, no exploit or loss has been reported.
 - Whether the two labs found the same weakness or two different ones. "Separately" says independent discovery, not identical result.
 - Whether the effect on pairing curves is the same mechanism as the effect on generic 256-bit curves, or a second, related result.
+- The 30 December follow-up names algorithms but still gives no attack, cost, or evidence of exploitation, and does not say which finding produced the list.
 
 Answered since the first version of this file: the ONCD disclosure and the Anthropic lattice papers are **not** the same finding. The labs say so directly.
 
@@ -202,6 +262,8 @@ Answered on 6 December: one curve has been publicly named. BN254 is declared ins
 ## Three traps worth naming
 
 **The flat-ECC trap.** The correction has flipped. Until 5 December the error was assuming elliptic curves were targeted; since 6 December the error is assuming all elliptic curves are equally affected. They are not. BN254 was already at ~80 bits per EIP-2537 and is now declared insecure; secp256k1 is at ~85 bits under Drake's estimate and is not; Ethereum L1 and ordinary wallets need no action while Tornado Cash users are told to withdraw. Revise risk per curve and per margin, not per family. The same trap has a second jaw: RSA is not implicated at all, so this is not a general public-key break.
+
+**The "no new dates" trap.** "The advisory sets no dates and withdraws no algorithm" was true on 1 December and is stale after 30 December. NIST's transition page now carries dates, and the follow-up names the same algorithms the CNSA inventory step only asked you to look for. Date every claim about deadlines.
 
 **The hybrid contradiction.** `X25519MLKEM768` contains X25519, a curve the same advisory says to inventory as unapproved. That is not an error: a hybrid is secure if either half holds. Whether a given deployment may use it depends on its authorization profile, which RFC 10024 does not decide.
 
