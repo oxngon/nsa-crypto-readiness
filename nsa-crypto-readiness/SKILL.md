@@ -236,6 +236,27 @@ Run one track in parallel with all four: **any trust anchor with a long lead tim
 
 Where migration is not available, assign an owner and a trigger for rechecking rather than leaving the item open.
 
+### Blocked is a finding, not an omission
+
+Much of a real estate cannot move today: the distro has not shipped the OpenSSH release that carries a post-quantum key type, a CA has not issued post-quantum certificates, a protocol has no negotiation, a vendor has no roadmap. Those items are still findings. "No action possible yet" belongs in the report with the same weight as "action required" — dropped from the report, it reads as "checked and fine".
+
+Each blocked item carries five fields:
+
+- **Blocked on** — the exact dependency, with evidence: the missing version, the open vendor issue, the standard that has not been published. "Waiting for PQC" is not a dependency.
+- **Unblocks when** — the testable condition that ends the block: a specific release, an announced date, a certificate type appearing in the trust store.
+- **Recheck** — a date, or the event that should trigger a recheck. A trigger with no owner is not a trigger.
+- **Owner** — who rechecks.
+- **Interim** — the compensating control in place now, or an explicit statement that the risk is accepted and why. For signatures that is often "none, and that is acceptable because it is forward-looking"; for key establishment it rarely is.
+
+Two rules keep this honest:
+
+- A blocked item is not "deferred". `Deferred` means the owner chose to wait; `blocked` means the work cannot start. Collapse them and a blocked item looks like a decision nobody made.
+- When most of the estate is blocked — the normal case for SSH keys, CA-issued certificates and vendor-frozen tunnels — lead the report with a **Waiting on** list before the actions. An owner who sees only the two things they can do today will not learn that six others are parked on a dependency.
+
+Worked example:
+
+> SSH host and user keys are Ed25519, named in the 30 December list. Blocked on: OpenSSH 10.6 is the first release with `ssh-mldsa44-ed25519`; the distro ships 9.6p1 (`ssh -Q key` shows no `ssh-mldsa*`). Unblocks when: the distro packages 10.6. Recheck: 2027-03, or on the distro's release notes. Owner: whoever patches the box. Interim: none — signing keys are forward-looking, so this is a scheduled change, not an exposure to compensate.
+
 ### Crypto agility
 
 The schedule in this advisory moved faster than the migration plans it addresses. That is the argument for agility: not that any particular algorithm will fall, but that the interval between "guidance changes" and "you must be running the new thing" is now short enough that a system which needs a code change to swap an algorithm is already behind.
@@ -284,7 +305,7 @@ A setting that changed is not a fix. Confirm the effect:
 - Backups: a sample restores to a separate location.
 - Signing: a harmless artifact signs and verifies on a client you did not build it on.
 
-Mark each item **proposed**, **applied**, or **verified**. Use [assets/report-template.md](assets/report-template.md). Lead with at most three actions.
+Mark each item **proposed**, **applied**, **verified**, or **blocked** (with the five fields above). Use [assets/report-template.md](assets/report-template.md). Lead with at most three actions; if most of the estate is blocked, put the **Waiting on** list first.
 
 ## Ratings
 
